@@ -1,5 +1,6 @@
 
 import { Routes, Route, Navigate, useLocation, Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import Pharmacies from "./pages/pharmacies/Pharmacies";
 import Header from "./components/Header";
 import PharmacyRegister from "./pages/pharmacies/PharmacyRegister";
@@ -30,6 +31,7 @@ import ClinicRequests from "./pages/admin/ClinicRequests";
 import DoctorAssignments from "./pages/admin/DoctorAssignments";
 
 export default function App() {
+  const { t } = useTranslation();
   const location = useLocation();
   const isAdminRoute = location.pathname.startsWith("/admin");
 
@@ -94,7 +96,7 @@ export default function App() {
             element={
               <div className="mx-auto max-w-6xl px-6 py-20 text-center">
                 <h1 className="text-5xl font-bold text-brand-900">404</h1>
-                <p className="mt-3 text-slate-500">Страница не найдена</p>
+                <p className="mt-3 text-slate-500">{t("notFoundTitle")}</p>
               </div>
             }
           />
@@ -114,24 +116,24 @@ export default function App() {
                 </Link>
 
                 <p className="mt-3 max-w-xs text-sm leading-6 text-slate-300">
-                  Поиск врачей, клиник и аптек. Запись на приём онлайн.
+                  {t("footer.description")}
                 </p>
               </div>
 
               {[
                 {
-                  title: "Каталог",
+                  title: t("footer.catalogTitle"),
                   links: [
-                    ["/search", "Врачи"],
-                    ["/clinics", "Клиники"],
-                    ["/pharmacies", "Аптеки"],
+                    ["/search", t("doctors")],
+                    ["/clinics", t("clinics")],
+                    ["/pharmacies", t("pharmacies")],
                   ],
                 },
                 {
-                  title: "Организациям",
+                  title: t("footer.orgsTitle"),
                   links: [
-                    ["/clinics/register", "Регистрация клиники"],
-                    ["/pharmacies/register", "Регистрация аптеки"],
+                    ["/clinics/register", t("footer.registerClinic")],
+                    ["/pharmacies/register", t("footer.registerPharmacy")],
                   ],
                 },
               ].map(({ title, links }) => (
@@ -156,7 +158,7 @@ export default function App() {
 
             <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-white/15 py-5 text-sm text-slate-300">
               <span>© {new Date().getFullYear()} MedFind</span>
-              <span>Алматы, Казахстан</span>
+              <span>{t("footer.location")}</span>
             </div>
           </div>
         </footer>

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { cancelAppointment, listMyAppointments } from "../api/appointments";
-import ru from "../locales/ru.json";
+import { formatSpecialtyName } from "../pages/doctorSearchUtils";
 import { groupAppointments } from "./appointmentGroups";
 
 const statusStyles = {
@@ -12,11 +14,12 @@ const statusStyles = {
   NoShow: "border-red-200 bg-red-50 text-red-700",
 };
 
-function formatDate(value, fallback) {
+function formatDate(value, fallback, lang = "ru") {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value ?? "")) return fallback;
   const date = new Date(`${value}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return fallback;
-  return new Intl.DateTimeFormat("ru-RU", {
+  const locale = lang?.startsWith("en") ? "en-US" : "ru-RU";
+  return new Intl.DateTimeFormat(locale, {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC",
   }).format(date);
 }
@@ -26,7 +29,8 @@ function formatTime(value, fallback) {
 }
 
 export default function PatientAppointments({ patient }) {
-  const labels = ru.patientAppointments;
+  const { t, i18n } = useTranslation();
+  const labels = t("patientAppointments", { returnObjects: true });
   const [state, setState] = useState({ loading: true, error: false, items: [] });
   const [attempt, setAttempt] = useState(0);
   const [group, setGroup] = useState("upcoming");
@@ -57,7 +61,7 @@ export default function PatientAppointments({ patient }) {
 
   async function handleCancel(appointmentId) {
     if (cancellingId !== null) return;
-    const confirmed = window.confirm("Вы уверены, что хотите отменить эту запись?");
+    const confirmed = window.confirm(labels.cancelConfirm || "Вы уверены, что хотите отменить эту запись?");
     if (!confirmed) return;
 
     setCancellingId(appointmentId);
@@ -67,13 +71,13 @@ export default function PatientAppointments({ patient }) {
       await cancelAppointment(appointmentId);
       setFeedback({
         type: "success",
-        message: "Запись успешно отменена.",
+        message: labels.cancelSuccess || "Запись успешно отменена.",
       });
       setAttempt((value) => value + 1);
     } catch (error) {
       setFeedback({
         type: "error",
-        message: error?.message || "Не удалось отменить запись. Попробуйте ещё раз.",
+        message: error?.message || labels.cancelError || "Не удалось отменить запись. Попробуйте ещё раз.",
       });
     } finally {
       setCancellingId(null);
@@ -121,36 +125,65 @@ export default function PatientAppointments({ patient }) {
           ))}
         </div>
         {visibleItems.length === 0 ? (
-          <p className="mt-5 text-sm leading-6 text-slate-500">{group === "upcoming" ? labels.emptyUpcoming : labels.emptyHistory}</p>
+          <div className="mt-6 rounded-2xl border border-dashed border-[#d8e3d9] bg-[#fafbf9] px-6 py-10 text-center">
+            <p className="text-sm font-medium leading-6 text-slate-600">
+              {group === "upcoming" ? labels.emptyUpcoming : labels.emptyHistory}
+            </p>
+            {group === "upcoming" && (
+              <Link
+                to="/search"
+                className="mt-4 inline-flex items-center justify-center rounded-xl bg-[#173f35] px-4 py-2.5 text-center text-xs font-semibold text-white transition hover:bg-[#245747]"
+              >
+                {labels.bookDoctor || "Записаться к врачу"}
+              </Link>
+            )}
+          </div>
         ) : <div className="mt-5 grid gap-4 lg:grid-cols-2">
           {visibleItems.map((appointment) => (
-            <article key={appointment.id} className="min-w-0 rounded-2xl border border-[#edf0eb] bg-[#fafbf9] p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <h3 className="break-words text-lg font-semibold text-[#173f35]">{appointment.doctorName || fallback}</h3>
-                  <p className="mt-1 break-words text-sm text-slate-500">{appointment.specialty || fallback}</p>
+            <article key={appointment.id} className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#e6ece4] bg-[#fafbf9] p-5 transition hover:border-[#cfe0d2] hover:bg-white hover:shadow-sm">
+              <div>
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="break-words text-lg font-semibold text-[#173f35]">
+                      {appointment.doctorId ? (
+                        <Link
+                          to={`/doctor/${appointment.doctorId}`}
+                          className="transition hover:text-[#245747] hover:underline"
+                        >
+                          {appointment.doctorName || fallback}
+                        </Link>
+                      ) : (
+                        appointment.doctorName || fallback
+                      )}
+                    </h3>
+                    <p className="mt-1 break-words text-sm font-medium text-[#245747]">
+                      {formatSpecialtyName(appointment.specialty, fallback, i18n.language)}
+                    </p>
+                  </div>
+                  <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyles[appointment.status] || "border-stone-200 bg-stone-50 text-stone-700"}`}>
+                    {labels.status?.[appointment.status] || labels.status?.unknown}
+                  </span>
                 </div>
-                <span className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${statusStyles[appointment.status] || "border-stone-200 bg-stone-50 text-stone-700"}`}>
-                  {labels.status[appointment.status] || labels.status.unknown}
-                </span>
+                <dl className="mt-5 grid gap-3.5 rounded-xl border border-[#edf0eb] bg-white p-4 text-sm sm:grid-cols-2">
+                  <div><dt className="text-xs font-medium text-slate-400">{labels.clinic}</dt><dd className="mt-1 break-words font-semibold text-[#263e34]">{appointment.clinicName || fallback}</dd></div>
+                  <div><dt className="text-xs font-medium text-slate-400">{labels.date}</dt><dd className="mt-1 font-semibold text-[#263e34]">{formatDate(appointment.date, fallback, i18n.language)}</dd></div>
+                  <div><dt className="text-xs font-medium text-slate-400">{labels.time}</dt><dd className="mt-1 font-semibold text-[#263e34]">{formatTime(appointment.startTime, fallback)} – {formatTime(appointment.endTime, fallback)}</dd></div>
+                  {appointment.clinicAddress && <div><dt className="text-xs font-medium text-slate-400">{labels.address}</dt><dd className="mt-1 break-words text-[#263e34]">{appointment.clinicAddress}</dd></div>}
+                  {appointment.reason && <div className="sm:col-span-2 border-t border-slate-100 pt-2.5"><dt className="text-xs font-medium text-slate-400">{labels.reason}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#263e34]">{appointment.reason}</dd></div>}
+                </dl>
               </div>
-              <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-                <div><dt className="text-slate-500">{labels.clinic}</dt><dd className="mt-1 break-words font-semibold text-[#263e34]">{appointment.clinicName || fallback}</dd></div>
-                <div><dt className="text-slate-500">{labels.date}</dt><dd className="mt-1 font-semibold text-[#263e34]">{formatDate(appointment.date, fallback)}</dd></div>
-                <div><dt className="text-slate-500">{labels.time}</dt><dd className="mt-1 font-semibold text-[#263e34]">{formatTime(appointment.startTime, fallback)} – {formatTime(appointment.endTime, fallback)}</dd></div>
-                {appointment.clinicAddress && <div><dt className="text-slate-500">{labels.address}</dt><dd className="mt-1 break-words text-[#263e34]">{appointment.clinicAddress}</dd></div>}
-                {appointment.reason && <div className="sm:col-span-2"><dt className="text-slate-500">{labels.reason}</dt><dd className="mt-1 whitespace-pre-wrap break-words text-[#263e34]">{appointment.reason}</dd></div>}
-              </dl>
               {group === "upcoming" &&
                 (appointment.status === "Pending" || appointment.status === "Confirmed") && (
-                  <div className="mt-5 border-t border-[#edf0eb] pt-4">
+                  <div className="mt-4 flex items-center justify-end border-t border-[#edf0eb] pt-4">
                     <button
                       type="button"
                       disabled={cancellingId !== null}
                       onClick={() => handleCancel(appointment.id)}
                       className="rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {cancellingId === appointment.id ? "Отменяем..." : "Отменить запись"}
+                      {cancellingId === appointment.id
+                        ? (labels.cancelling || "Отменяем...")
+                        : (labels.cancelBtn || "Отменить запись")}
                     </button>
                   </div>
                 )}

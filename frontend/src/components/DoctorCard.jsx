@@ -1,13 +1,20 @@
 
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { formatSpecialtyName, getExperienceYearsLabel } from "../pages/doctorSearchUtils";
 
 export default function DoctorCard({ doctor }) {
+  const { t, i18n } = useTranslation();
   const name = doctor.name || "Врач";
   const rating = Number(doctor.rating);
   const price = Number(doctor.price);
   const experience = Number(doctor.experience);
-  const specialty = doctor.specialty || "Специальность не указана";
-  const clinic = doctor.clinic || "Клиника не указана";
+  const specialty = formatSpecialtyName(
+    doctor.specialty,
+    t("doctorCard.specialtyNotSpecified"),
+    i18n.language,
+  );
+  const clinic = doctor.clinic || t("doctorCard.clinicNotSpecified");
 
   const hasRating = Number.isFinite(rating) && rating > 0;
   const hasPrice = Number.isFinite(price) && price > 0;
@@ -42,7 +49,7 @@ export default function DoctorCard({ doctor }) {
           <div className="min-w-0 flex-1 pt-1">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-teal-800">
               <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
-              Специалист
+              {t("doctorCard.specialistBadge")}
             </span>
 
             <h3 className="mt-2 break-words text-lg font-bold leading-snug text-[#17364a] transition group-hover:text-teal-800">
@@ -58,17 +65,17 @@ export default function DoctorCard({ doctor }) {
         <div className="mt-6 grid grid-cols-2 gap-3">
           <div className="rounded-2xl bg-[#f5f8fa] p-3.5">
             <p className="text-xs font-medium text-slate-500">
-              Опыт работы
+              {t("doctorCard.experience")}
             </p>
             <p className="mt-2 text-sm font-bold text-[#17364a]">
               {hasExperience
-                ? `${experience} ${getYearsLabel(experience)}`
-                : "Не указан"}
+                ? `${experience} ${getExperienceYearsLabel(experience, i18n.language)}`
+                : t("doctorCard.notSpecified")}
             </p>
           </div>
 
           <div className="rounded-2xl bg-[#f5f8fa] p-3.5">
-            <p className="text-xs font-medium text-slate-500">Рейтинг</p>
+            <p className="text-xs font-medium text-slate-500">{t("doctorCard.rating")}</p>
             <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-[#17364a]">
               {hasRating ? (
                 <>
@@ -76,7 +83,7 @@ export default function DoctorCard({ doctor }) {
                   {rating.toFixed(1)}
                 </>
               ) : (
-                <span className="text-slate-500">Нет оценок</span>
+                <span className="text-slate-500">{t("doctorCard.noRatings")}</span>
               )}
             </p>
           </div>
@@ -98,7 +105,7 @@ export default function DoctorCard({ doctor }) {
           </div>
           <div className="min-w-0 pt-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Клиника
+              {t("doctorCard.clinic")}
             </p>
             <p className="mt-1 line-clamp-2 break-words text-sm leading-5 text-slate-600">
               {clinic}
@@ -109,14 +116,14 @@ export default function DoctorCard({ doctor }) {
         <div className="mt-auto pt-5">
           <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-5">
             <div>
-              <p className="text-xs text-slate-500">Стоимость приёма</p>
+              <p className="text-xs text-slate-500">{t("doctorCard.priceLabel")}</p>
               <p className="mt-1 text-xl font-bold tracking-tight text-[#173f53]">
                 {hasPrice
                   ? `${price.toLocaleString("ru-RU")} ₸`
-                  : "Уточняется"}
+                  : t("doctorCard.priceTbd")}
               </p>
             </div>
-            <span className="pb-1 text-xs text-slate-400">за приём</span>
+            <span className="pb-1 text-xs text-slate-400">{t("doctorCard.perVisit")}</span>
           </div>
 
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -124,15 +131,14 @@ export default function DoctorCard({ doctor }) {
               to={`/doctor/${doctor.id}`}
               className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-3 py-3 text-center text-sm font-semibold text-[#173f53] transition hover:border-teal-300 hover:bg-teal-50"
             >
-              Профиль
+              {t("doctorCard.profileBtn")}
             </Link>
 
             <Link
               to={`/doctor/${doctor.id}#booking`}
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-[#173f53] px-3 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#117b83] focus:outline-none focus:ring-4 focus:ring-teal-100"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#173f53] px-3 py-3 text-center text-sm font-semibold text-white transition hover:bg-[#117b83] focus:outline-none focus:ring-4 focus:ring-teal-100"
             >
-              Записаться
-              <span aria-hidden="true">→</span>
+              {t("doctorCard.bookBtn")}
             </Link>
           </div>
         </div>
@@ -149,14 +155,4 @@ function getInitials(name = "") {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("");
-}
-
-function getYearsLabel(years) {
-  const lastTwo = years % 100;
-  const lastOne = years % 10;
-
-  if (lastTwo >= 11 && lastTwo <= 14) return "лет";
-  if (lastOne === 1) return "год";
-  if (lastOne >= 2 && lastOne <= 4) return "года";
-  return "лет";
 }

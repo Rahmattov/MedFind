@@ -1,9 +1,11 @@
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import DoctorPreview from "../components/DoctorPreview";
+import { formatSpecialtyName } from "./doctorSearchUtils";
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5195/api"
 ).replace(/\/$/, "");
 
 const specialtyNames = {
@@ -42,6 +44,7 @@ function normalizeDoctor(doctor) {
 }
 
 export default function DoctorSearch() {
+  const { t, i18n } = useTranslation();
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState("");
   const [specialty, setSpecialty] = useState("Все");
@@ -154,9 +157,9 @@ export default function DoctorSearch() {
           {/* Text */}
           <div className="relative z-10 py-10 lg:py-16">
             <h2 className="mt-8 max-w-2xl font-display text-[3.3rem] font-semibold leading-[1.04] tracking-[-0.055em] text-[#183d32] sm:text-6xl lg:text-[5.3rem]">
-              Ваше здоровье.
+              {t("doctorSearch.heroTitle1")}
               <span className="relative mt-2 block text-[#789b7e]">
-                Наш приоритет.
+                {t("doctorSearch.heroTitle2")}
                 <svg
                   viewBox="0 0 340 16"
                   fill="none"
@@ -174,20 +177,15 @@ export default function DoctorSearch() {
             </h2>
 
             <p className="mt-8 max-w-md text-sm leading-8 text-[#6d7c70] sm:text-base">
-              Правильный специалист может изменить многое.
-              Откройте для себя врачей, которым можно доверить
-              самое важное — ваше здоровье.
+              {t("doctorSearch.heroSubtitle")}
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-5">
               <a
                 href="#doctor-list"
-                className="group inline-flex items-center gap-4 rounded-full bg-[#244d3b] py-3 pl-6 pr-3 text-sm font-semibold text-white transition hover:bg-[#183d32]"
+                className="group inline-flex items-center justify-center rounded-full bg-[#244d3b] px-7 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-[#183d32]"
               >
-                Найти врача
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
-                  →
-                </span>
+                {t("findDoctor")}
               </a>
 
               <div className="flex items-center gap-3">
@@ -201,7 +199,7 @@ export default function DoctorSearch() {
                     {doctors.length}+
                   </p>
                   <p className="text-[11px] text-[#89958a]">
-                    Специалистов
+                    {t("doctorSearch.specialistsCount")}
                   </p>
                 </div>
               </div>
@@ -230,10 +228,10 @@ export default function DoctorSearch() {
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-[#183d32]">
-                    Ваш выбор важен
+                    {t("doctorSearch.floatingTitle")}
                   </p>
                   <p className="mt-1 text-[11px] text-[#89958a]">
-                    Найдите своего врача
+                    {t("doctorSearch.floatingSubtitle")}
                   </p>
                 </div>
               </div>
@@ -251,17 +249,17 @@ export default function DoctorSearch() {
           <div className="flex flex-col justify-between gap-5 border-b border-[#e1e8df] pb-7 sm:flex-row sm:items-end">
             <div>
               <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#183d32] sm:text-4xl">
-                Найдите своего специалиста
+                {t("doctorSearch.sectionTitle")}
               </h2>
             </div>
 
             {!loading && !error && (
               <p className="text-sm text-[#89958a]">
-                Найдено{" "}
+                {t("doctorSearch.foundCount")}{" "}
                 <span className="font-semibold text-[#244d3b]">
                   {filteredDoctors.length}
                 </span>{" "}
-                из {doctors.length}
+                {t("doctorSearch.ofCount")} {doctors.length}
               </p>
             )}
           </div>
@@ -283,7 +281,7 @@ export default function DoctorSearch() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Какого врача вы ищете?"
+              placeholder={t("doctorSearch.searchPlaceholder")}
               className="min-w-0 flex-1 bg-transparent py-3 text-sm text-[#183d32] outline-none placeholder:text-[#a6b0a6]"
             />
 
@@ -293,7 +291,7 @@ export default function DoctorSearch() {
                 onClick={() => setSearch("")}
                 className="rounded-xl px-3 py-2 text-xs font-semibold text-[#789b7e] transition hover:bg-[#edf4ee]"
               >
-                Очистить
+                {t("doctorSearch.clear")}
               </button>
             )}
           </div>
@@ -303,7 +301,7 @@ export default function DoctorSearch() {
             <div className="mt-9">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#89958a]">
-                  Специализация
+                  {t("doctorSearch.specialtiesTitle")}
                 </p>
 
                 {(search || specialty !== "Все") && (
@@ -312,7 +310,7 @@ export default function DoctorSearch() {
                     onClick={resetFilters}
                     className="text-xs font-medium text-[#789b7e] hover:text-[#183d32]"
                   >
-                    Сбросить всё ↗
+                    {t("doctorSearch.resetFilters")} ↗
                   </button>
                 )}
               </div>
@@ -320,6 +318,10 @@ export default function DoctorSearch() {
               <div className="mt-4 flex flex-wrap gap-2">
                 {specialties.map((item) => {
                   const selected = specialty === item;
+                  const label =
+                    item === "Все"
+                      ? t("doctorSearch.allSpecialties")
+                      : formatSpecialtyName(item, item, i18n.language);
 
                   return (
                     <button
@@ -336,7 +338,7 @@ export default function DoctorSearch() {
                       <span className="text-base">
                         {specialtyIcons[item] || "✳"}
                       </span>
-                      {item}
+                      {label}
                     </button>
                   );
                 })}
@@ -374,17 +376,17 @@ export default function DoctorSearch() {
             <div className="text-3xl text-[#a56d5b]">!</div>
 
             <h3 className="mt-4 text-lg font-semibold text-[#183d32]">
-              Не удалось загрузить врачей
+              {t("doctorSearch.loadErrorTitle")}
             </h3>
 
-            <p className="mt-2 text-sm text-[#89958a]">{error}</p>
+            <p className="mt-2 text-sm text-[#89958a]">{t("doctorSearch.loadErrorText")}</p>
 
             <button
               type="button"
               onClick={() => setRetry((value) => value + 1)}
               className="mt-6 rounded-full bg-[#244d3b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#183d32]"
             >
-              Попробовать снова
+              {t("doctorSearch.tryAgain")}
             </button>
           </div>
         )}
@@ -398,14 +400,14 @@ export default function DoctorSearch() {
 
             <h3 className="mt-6 font-display text-2xl font-semibold text-[#183d32]">
               {doctors.length === 0
-                ? "Пока нет врачей"
-                : "Ничего не найдено"}
+                ? t("doctorSearch.emptyNoDoctorsTitle")
+                : t("doctorSearch.emptyNotFoundTitle")}
             </h3>
 
             <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[#89958a]">
               {doctors.length === 0
-                ? "Когда специалисты появятся в системе, они будут отображаться здесь."
-                : "Попробуйте изменить запрос или выбрать другую специальность."}
+                ? t("doctorSearch.emptyNoDoctorsText")
+                : t("doctorSearch.emptyNotFoundText")}
             </p>
 
             {(search || specialty !== "Все") && (
@@ -414,7 +416,7 @@ export default function DoctorSearch() {
                 onClick={resetFilters}
                 className="mt-6 rounded-full border border-[#cbdacb] px-6 py-3 text-sm font-semibold text-[#244d3b] transition hover:bg-white"
               >
-                Показать всех врачей
+                {t("doctorSearch.showAllDoctors")}
               </button>
             )}
           </div>

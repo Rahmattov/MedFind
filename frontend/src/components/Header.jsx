@@ -1,31 +1,32 @@
 import { useState } from "react";
 import { NavLink, Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/AuthContext";
-
-const links = [
-  { to: "/", label: "Главная" },
-  { to: "/search", label: "Врачи" },
-  { to: "/clinics", label: "Клиники" },
-  { to: "/pharmacies", label: "Аптеки" },
-
-];
+import LanguageSwitcher from "./LanguageSwitcher";
 
 export default function Header() {
-  const { patient, loading, logout } = useAuth();
+  const { t } = useTranslation();
+  const { patient, loading } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+
+  const links = [
+    { to: "/", label: t("home") },
+    { to: "/search", label: t("doctors") },
+    { to: "/clinics", label: t("clinics") },
+    { to: "/pharmacies", label: t("pharmacies") },
+  ];
 
   const role = String(
     patient?.role ?? patient?.roles?.[0] ?? patient?.userType ?? ""
   ).toLowerCase();
 
   const isDoctor = role.includes("doctor");
-  const isPatient = Boolean(patient) && !isDoctor;
 
   const cabinetPath = isDoctor ? "/dashboard" : "/profile";
 
   const linkClass = ({ isActive }) =>
     [
-      "relative whitespace-nowrap rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-200",
+      "relative inline-flex w-[106px] items-center justify-center whitespace-nowrap rounded-xl px-3 py-2.5 text-center text-sm font-medium transition-all duration-200",
       isActive
         ? "bg-teal-50 text-teal-800"
         : "text-slate-600 hover:bg-slate-50 hover:text-slate-950",
@@ -71,21 +72,23 @@ export default function Header() {
 
         {/* Actions */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <LanguageSwitcher />
+
           {!loading &&
             (patient ? (
               <Link
                 to={cabinetPath}
-                className="hidden items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition hover:bg-teal-800 sm:inline-flex"
+                className="hidden min-w-[172px] items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition hover:bg-teal-800 sm:inline-flex"
               >
                 <UserIcon />
-                <span>{isDoctor ? "Кабинет врача" : "Личный кабинет"}</span>
+                <span>{isDoctor ? t("doctorCabinet") : t("patientCabinet")}</span>
               </Link>
             ) : (
               <Link
                 to="/login"
-                className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition hover:bg-teal-800"
+                className="inline-flex min-w-[108px] items-center justify-center rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm font-semibold text-white shadow-md shadow-slate-900/10 transition hover:bg-teal-800"
               >
-                <span>Войти</span>
+                <span>{t("login")}</span>
               </Link>
             ))}
 
@@ -136,7 +139,7 @@ export default function Header() {
                   className="mt-1 flex items-center justify-center gap-2 rounded-2xl bg-slate-900 px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-teal-800"
                 >
                   <UserIcon />
-                  {isDoctor ? "Кабинет врача" : "Личный кабинет"}
+                  {isDoctor ? t("doctorCabinet") : t("patientCabinet")}
                 </Link>
               ) : (
                 <Link
@@ -144,7 +147,7 @@ export default function Header() {
                   onClick={() => setMenuOpen(false)}
                   className="mt-1 flex items-center justify-center rounded-2xl border border-slate-200 px-4 py-3.5 text-sm font-semibold text-slate-700 transition hover:border-teal-200 hover:bg-teal-50"
                 >
-                  Создать аккаунт
+                  {t("createAccount")}
                 </Link>
               ))}
           </nav>

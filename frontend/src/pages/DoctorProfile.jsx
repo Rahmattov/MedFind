@@ -1,30 +1,37 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { getAppointmentSlots } from "../api/appointments";
 import { doctors as mockDoctors } from "../data/doctors";
 import { useAuth } from "../auth/AuthContext";
 import ProfilePhotoForm from "../components/ProfilePhotoForm";
+import { formatSpecialtyName, getExperienceYearsLabel } from "./doctorSearchUtils";
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5195/api"
 ).replace(/\/$/, "");
 
 const TOKEN_KEY = "medfind_access_token";
 
 function normalizeDoctor(doctor) {
+  const rawSpecialty =
+    doctor.specialties?.map((item) => item.name).join(", ") ??
+    doctor.specialty ??
+    "";
+
   return {
     id: doctor.id,
     name: doctor.fullName ?? doctor.name ?? "Врач",
     rating: doctor.averageRating ?? doctor.rating ?? 0,
     price: doctor.consultationPrice ?? doctor.price ?? 0,
-    specialty:
-      doctor.specialties?.map((item) => item.name).join(", ") ??
-      doctor.specialty ??
-      "",
+    specialty: formatSpecialtyName(rawSpecialty),
     experience: doctor.experienceYears ?? doctor.experience ?? 0,
     clinics: doctor.clinics ?? [],
-    clinic: doctor.clinics?.[0]?.name ?? doctor.clinic ?? "",
+    clinic:
+      doctor.clinics?.map((item) => item.name).filter(Boolean).join(", ") ||
+      doctor.clinic ||
+      "",
     about: doctor.bio ?? doctor.about ?? "",
     photoUrl: doctor.photoUrl ?? doctor.PhotoUrl ?? "",
   };
@@ -48,6 +55,7 @@ async function readResponse(response) {
 }
 
 export default function DoctorProfile() {
+  const { t, i18n } = useTranslation();
   const { id } = useParams();
 
   const { patient } = useAuth();
@@ -444,6 +452,11 @@ async function handleReviewSubmit(event) {
   const rating = Number(doctor.rating);
   const experience = Number(doctor.experience);
   const clinics = doctor.clinics ?? [];
+  const localizedSpecialty = formatSpecialtyName(
+    doctor.specialty,
+    t("doctorProfile.specialtyNotSpecified"),
+    i18n.language,
+  );
   const hasPrice = Number.isFinite(price) && price > 0;
   const hasRating = Number.isFinite(rating) && rating > 0;
   const hasExperience =
@@ -470,7 +483,7 @@ async function handleReviewSubmit(event) {
             className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 transition hover:text-white"
           >
             <span aria-hidden="true">←</span>
-            Все врачи
+            {t("doctorProfile.allDoctors")}
           </Link>
         </div>
       </section>
@@ -508,7 +521,7 @@ async function handleReviewSubmit(event) {
             <div className="min-w-0 flex-1">
               <span className="inline-flex items-center gap-2 rounded-full bg-teal-50 px-3 py-1.5 text-xs font-bold text-teal-800">
                 <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
-                Профиль специалиста
+                {t("doctorProfile.specialistProfile")}
               </span>
 
               <h1 className="mt-4 break-words text-3xl font-bold tracking-tight text-[#17364a] sm:text-4xl lg:text-[2.7rem]">
@@ -516,7 +529,7 @@ async function handleReviewSubmit(event) {
               </h1>
 
               <p className="mt-2 text-base leading-7 text-slate-500 sm:text-lg">
-                {doctor.specialty || "Специальность не указана"}
+                {localizedSpecialty}
               </p>
 
               {doctor.clinic && (
@@ -530,18 +543,18 @@ async function handleReviewSubmit(event) {
             <div className="grid grid-cols-2 gap-3 md:w-64 md:grid-cols-1">
               <div className="rounded-2xl bg-[#f4f7fa] p-4 sm:p-5">
                 <p className="text-xs font-medium text-slate-500">
-                  Стоимость приёма
+                  {t("doctorProfile.priceLabel")}
                 </p>
                 <p className="mt-2 text-xl font-bold tracking-tight text-[#173f53] sm:text-2xl">
                   {hasPrice
                     ? `${price.toLocaleString("ru-RU")} ₸`
-                    : "Уточняется"}
+                    : t("doctorProfile.priceTbd")}
                 </p>
               </div>
 
               <div className="rounded-2xl bg-amber-50/70 p-4 sm:p-5">
                 <p className="text-xs font-medium text-slate-500">
-                  Рейтинг врача
+                  {t("doctorProfile.doctorRating")}
                 </p>
                 <p className="mt-2 font-bold text-[#17364a]">
                   {hasRating ? (
@@ -549,11 +562,11 @@ async function handleReviewSubmit(event) {
                       <span className="mr-1 text-amber-500">★</span>
                       {rating.toFixed(1)}
                       <span className="ml-1 text-xs font-medium text-slate-500">
-                        из 5
+                        {t("doctorProfile.outOf5")}
                       </span>
                     </>
                   ) : (
-                    "Пока без оценок"
+                    t("doctorProfile.noRatingsYet")
                   )}
                 </p>
               </div>
@@ -574,29 +587,40 @@ async function handleReviewSubmit(event) {
               <div className="mt-1 grid gap-3 sm:grid-cols-2">
                 <InfoCard
                   icon="🩺"
-                  label="Специальность"
-                  value={doctor.specialty || "Не указана"}
+                  label={t("doctorProfile.specialty")}
+                  value={localizedSpecialty}
                 />
                 <InfoCard
                   icon="💼"
-                  label="Стаж работы"
+                  label={t("doctorProfile.experience")}
                   value={
                     hasExperience
-                      ? `${experience} ${getYearsLabel(experience)}`
-                      : "Не указан"
+                      ? `${experience} ${getExperienceYearsLabel(experience, i18n.language)}`
+                      : t("doctorCard.notSpecified")
                   }
                 />
                 <InfoCard
                   icon="🏥"
-                  label="Клиника"
-                  value={doctor.clinic || "Не указана"}
+                  label={t("doctorProfile.clinic")}
+                  value={doctor.clinic || t("doctorCard.notSpecified")}
                 />
                 <InfoCard
                   icon="⭐"
-                  label="Рейтинг"
-                  value={hasRating ? `${rating.toFixed(1)} из 5` : "Нет оценок"}
+                  label={t("doctorProfile.rating")}
+                  value={hasRating ? `${rating.toFixed(1)} ${t("doctorProfile.outOf5")}` : t("doctorProfile.noRatings")}
                 />
               </div>
+
+              {doctor.about && (
+                <div className="mt-6 border-t border-slate-100 pt-6">
+                  <h2 className="text-lg font-bold text-[#17364a]">
+                    {t("doctorProfile.aboutDoctor")}
+                  </h2>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-7 text-slate-600">
+                    {doctor.about}
+                  </p>
+                </div>
+              )}
             </section>
 
 
@@ -606,7 +630,7 @@ async function handleReviewSubmit(event) {
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
                     <h2 className="mt-2 text-2xl font-bold text-[#17364a]">
-                      Отзывы пациентов
+                      {t("doctorProfile.patientReviews")}
                     </h2>
                   </div>
 
@@ -617,7 +641,7 @@ async function handleReviewSubmit(event) {
                       ).toFixed(1)}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      {reviewsData?.reviewCount ?? 0} отзывов
+                      {reviewsData?.reviewCount ?? 0} {t("doctorProfile.reviewsCount")}
                     </p>
                   </div>
                 </div>
@@ -627,7 +651,7 @@ async function handleReviewSubmit(event) {
                   onClick={toggleReviews}
                   className="mt-6 flex w-full items-center justify-between rounded-xl border border-slate-200 px-5 py-4 text-left text-sm font-bold text-[#173f53] transition hover:border-teal-500 hover:bg-teal-50"
                 >
-                  {reviewsOpen ? "Скрыть отзывы" : "Показать отзывы"}
+                  {reviewsOpen ? t("doctorProfile.hideReviews") : t("doctorProfile.showReviews")}
                   <span className="text-xl">
                     {reviewsOpen ? "−" : "+"}
                   </span>
@@ -637,7 +661,7 @@ async function handleReviewSubmit(event) {
                   <div className="mt-6 space-y-5">
                     {reviewsLoading && (
                       <p className="text-sm text-slate-500">
-                        Загружаем отзывы...
+                        {t("doctorProfile.loadingReviews")}
                       </p>
                     )}
 
@@ -649,7 +673,7 @@ async function handleReviewSubmit(event) {
                           onClick={loadReviews}
                           className="ml-2 font-bold underline"
                         >
-                          Повторить
+                          {t("doctorProfile.tryAgain")}
                         </button>
                       </div>
                     )}
@@ -690,10 +714,10 @@ async function handleReviewSubmit(event) {
                           <div className="rounded-2xl bg-[#f8fafc] p-6 text-center">
                             <p className="text-2xl text-amber-400">★★★★★</p>
                             <p className="mt-3 font-semibold text-slate-700">
-                              Пока нет отзывов
+                              {t("doctorProfile.noReviewsTitle")}
                             </p>
                             <p className="mt-1 text-sm text-slate-500">
-                              Будьте первым, кто поделится впечатлением!
+                              {t("doctorProfile.noReviewsText")}
                             </p>
                           </div>
                         )}
@@ -702,11 +726,11 @@ async function handleReviewSubmit(event) {
 
                     <div className="border-t border-slate-100 pt-6">
                       <h3 className="text-lg font-bold text-[#17364a]">
-                        Оставить отзыв
+                        {t("doctorProfile.leaveReview")}
                       </h3>
 
                       <p className="mt-2 text-sm text-slate-500">
-                        Оцените врача от 1 до 5 звёзд.
+                        {t("doctorProfile.rateHint")}
                       </p>
 
                       <form onSubmit={handleReviewSubmit} className="mt-4">
@@ -733,7 +757,7 @@ async function handleReviewSubmit(event) {
                           onChange={(event) =>
                             setReviewComment(event.target.value)
                           }
-                          placeholder="Расскажите о своём опыте посещения врача..."
+                          placeholder={t("doctorProfile.reviewPlaceholder")}
                           maxLength={2000}
                           rows={4}
                           className="mt-4 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-teal-600 focus:ring-4 focus:ring-teal-50"
@@ -752,8 +776,8 @@ async function handleReviewSubmit(event) {
                             className="rounded-xl bg-[#117b83] px-6 py-3 font-bold text-white transition hover:bg-[#0d666e] disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             {reviewSubmitting
-                              ? "Отправляем..."
-                              : "Опубликовать отзыв"}
+                              ? t("doctorProfile.submittingReview")
+                              : t("doctorProfile.publishReview")}
                           </button>
                         </div>
 
@@ -790,10 +814,10 @@ async function handleReviewSubmit(event) {
                 </div>
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-[0.16em] text-cyan-200">
-                    Онлайн-запись
+                    {t("doctorProfile.onlineBooking")}
                   </p>
                   <h2 className="mt-1 text-xl font-bold">
-                    Запись на приём
+                    {t("doctorProfile.bookTitle")}
                   </h2>
                 </div>
               </div>
@@ -805,7 +829,7 @@ async function handleReviewSubmit(event) {
                   htmlFor="booking-clinic"
                   className="mb-2 block text-sm font-semibold text-slate-700"
                 >
-                  1. Клиника
+                  {t("doctorProfile.step1Clinic")}
                 </label>
                 <select
                   id="booking-clinic"
@@ -819,7 +843,7 @@ async function handleReviewSubmit(event) {
                   required
                   disabled={clinics.length === 0 || bookingLoading}
                 >
-                  <option value="">Выберите клинику</option>
+                  <option value="">{t("doctorProfile.chooseClinic")}</option>
                   {clinics.map((clinic) => (
                     <option key={clinic.id} value={clinic.id}>
                       {clinic.name}
@@ -829,7 +853,7 @@ async function handleReviewSubmit(event) {
                 </select>
                 {clinics.length === 0 && (
                   <p className="mt-2 text-xs leading-5 text-amber-700">
-                    Для этого врача не указаны клиники.
+                    {t("doctorProfile.noClinicsWarning")}
                   </p>
                 )}
               </div>
@@ -839,7 +863,7 @@ async function handleReviewSubmit(event) {
                   htmlFor="booking-date"
                   className="mb-2 block text-sm font-semibold text-slate-700"
                 >
-                  2. Дата приёма
+                  {t("doctorProfile.step2Date")}
                 </label>
                 <input
                   id="booking-date"
@@ -862,7 +886,7 @@ async function handleReviewSubmit(event) {
                   htmlFor="booking-time"
                   className="mb-2 block text-sm font-semibold text-slate-700"
                 >
-                  3. Свободное время
+                  {t("doctorProfile.step3Time")}
                 </label>
                 <select
                   id="booking-time"
@@ -881,16 +905,16 @@ async function handleReviewSubmit(event) {
                 >
                   <option value="">
                     {slotsLoading
-                      ? "Загружаем расписание..."
+                      ? t("doctorProfile.loadingSchedule")
                       : !date
-                        ? "Сначала выберите дату"
+                        ? t("doctorProfile.chooseDateFirst")
                         : !clinicId
-                          ? "Выберите клинику"
+                          ? t("doctorProfile.chooseClinic")
                           : slotsError
-                            ? "Не удалось загрузить время"
+                            ? t("doctorProfile.failedToLoadTime")
                             : slots.length === 0
-                              ? "Нет свободного времени"
-                              : "Выберите время"}
+                              ? t("doctorProfile.noFreeTime")
+                              : t("doctorProfile.chooseTime")}
                   </option>
                   {slots.map((slot) => (
                     <option
@@ -904,18 +928,18 @@ async function handleReviewSubmit(event) {
 
                 {slotsLoading ? (
                   <p role="status" className="mt-2 text-xs leading-5 text-slate-500">
-                    Проверяем доступность времени...
+                    {t("doctorProfile.checkingAvailability")}
                   </p>
                 ) : slotsError ? (
                   <div role="alert" className="mt-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs leading-5 text-red-700">
-                    Не удалось загрузить свободное время.{" "}
+                    {t("doctorProfile.failedToLoadFreeTime")}{" "}
                     <button
                       type="button"
                       disabled={bookingLoading}
                       onClick={() => setSlotsRetry((value) => value + 1)}
                       className="font-semibold underline disabled:opacity-50"
                     >
-                      Попробовать снова
+                      {t("doctorProfile.tryAgain")}
                     </button>
                   </div>
                 ) : date && clinicId && slots.length === 0 ? (
@@ -923,11 +947,11 @@ async function handleReviewSubmit(event) {
                     role="status"
                     className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs leading-5 text-amber-800"
                   >
-                    На выбранную дату нет свободного времени для записи. Попробуйте выбрать другую дату или клинику.
+                    {t("doctorProfile.noSlotsForDate")}
                   </p>
                 ) : (
                   <p className="mt-2 text-xs leading-5 text-slate-400">
-                    Показываем свободные слоты из расписания клиники.
+                    {t("doctorProfile.showingClinicSlots")}
                   </p>
                 )}
               </div>
@@ -937,16 +961,16 @@ async function handleReviewSubmit(event) {
                   htmlFor="booking-reason"
                   className="mb-2 block text-sm font-semibold text-slate-700"
                 >
-                  Причина обращения
+                  {t("doctorProfile.reasonLabel")}
                   <span className="ml-1 font-normal text-slate-400">
-                    (необязательно)
+                    {t("doctorProfile.optional")}
                   </span>
                 </label>
                 <textarea
                   id="booking-reason"
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
-                  placeholder="Кратко опишите причину обращения"
+                  placeholder={t("doctorProfile.reasonPlaceholder")}
                   maxLength={500}
                   rows={3}
                   disabled={bookingLoading}
@@ -974,7 +998,21 @@ async function handleReviewSubmit(event) {
                         : "i"}
                   </span>
                   <div className="flex flex-1 flex-wrap items-center justify-between gap-3">
-                    <span>{message}</span>
+                    <span>
+                      {message === "Запись успешно создана!"
+                        ? t("doctorProfile.bookingSuccess")
+                        : message === "Войдите в аккаунт пациента, чтобы записаться на приём."
+                          ? t("doctorProfile.loginRequiredBooking")
+                          : message}
+                    </span>
+                    {messageType === "success" && (
+                      <Link
+                        to="/profile"
+                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-4 py-1.5 text-center text-xs font-semibold text-white transition hover:bg-emerald-800"
+                      >
+                        {t("doctorProfile.myAppointments")}
+                      </Link>
+                    )}
                     {!localStorage.getItem(TOKEN_KEY) &&
                       message ===
                         "Войдите в аккаунт пациента, чтобы записаться на приём." && (
@@ -983,7 +1021,7 @@ async function handleReviewSubmit(event) {
                           state={{ from: `/doctor/${id}` }}
                           className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#173f53] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#117b83]"
                         >
-                          Войти
+                          {t("doctorProfile.loginBtn")}
                         </Link>
                       )}
                   </div>
@@ -1002,18 +1040,15 @@ async function handleReviewSubmit(event) {
                   !time ||
                   !slots.some((slot) => slot.startTime === time)
                 }
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#117b83] px-5 py-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#0d666e] focus:outline-none focus:ring-4 focus:ring-teal-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#117b83] px-5 py-4 text-center text-sm font-bold text-white shadow-sm transition hover:bg-[#0d666e] focus:outline-none focus:ring-4 focus:ring-teal-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {bookingLoading ? (
                   <>
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                    Отправляем заявку...
+                    {t("doctorProfile.sendingRequest")}
                   </>
                 ) : (
-                  <>
-                    Записаться на приём
-                    <span aria-hidden="true">→</span>
-                  </>
+                  t("doctorProfile.bookSubmit")
                 )}
               </button>
             </form>

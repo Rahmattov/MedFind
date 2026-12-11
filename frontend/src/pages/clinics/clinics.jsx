@@ -1,13 +1,15 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const API = (
   import.meta.env.VITE_API_BASE_URL ||
-  "https://medfind-0woa.onrender.com/api"
+  "http://localhost:5195/api"
 ).replace(/\/$/, "");
 
 export default function Clinics() {
+  const { t } = useTranslation();
   const [clinics, setClinics] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -86,35 +88,31 @@ export default function Clinics() {
             {/* Left content */}
             <div className="relative z-10">
               <h1 className="mt-7 max-w-xl text-4xl font-semibold leading-[1.12] tracking-tight text-[#183d32] sm:text-5xl lg:text-[3.7rem]">
-                Найдите клинику,
+                {t("clinicsPage.heroTitle1")}
                 <span className="mt-2 block font-serif font-normal italic text-[#54866b]">
-                  которой можно доверять
+                  {t("clinicsPage.heroTitle2")}
                 </span>
               </h1>
 
               <p className="mt-6 max-w-lg text-sm leading-7 text-[#64766a] sm:text-base">
-                Откройте для себя медицинские центры, изучите их расположение
-                и выберите место, где о вашем здоровье позаботятся с вниманием.
+                {t("clinicsPage.heroSubtitle")}
               </p>
 
               <a
                 href="#clinics-list"
-                className="mt-8 inline-flex items-center gap-4 rounded-xl bg-[#245541] px-6 py-4 text-sm font-semibold text-white shadow-lg shadow-[#245541]/15 transition duration-300 hover:-translate-y-1 hover:bg-[#173f35] hover:shadow-xl"
+                className="mt-8 inline-flex items-center justify-center rounded-xl bg-[#245541] px-6 py-4 text-center text-sm font-semibold text-white shadow-lg shadow-[#245541]/15 transition duration-300 hover:-translate-y-1 hover:bg-[#173f35] hover:shadow-xl"
               >
-                Найти клинику
-                <span className="text-lg transition-transform group-hover:translate-x-1">
-                  →
-                </span>
+                {t("clinicsPage.findBtn")}
               </a>
 
               <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-3 text-xs font-medium text-[#64766a]">
                 <span className="flex items-center gap-2">
                   <span className="text-[#54866b]">✦</span>
-                  Удобный поиск
+                  {t("clinicsPage.feature1")}
                 </span>
                 <span className="flex items-center gap-2">
                   <span className="text-[#54866b]">✦</span>
-                  Информация о клиниках
+                  {t("clinicsPage.feature2")}
                 </span>
               </div>
             </div>
@@ -139,10 +137,10 @@ export default function Clinics() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-[#183d32]">
-                        Найдите свою клинику
+                        {t("clinicsPage.floatingTitle")}
                       </p>
                       <p className="mt-1 text-xs text-slate-500">
-                        Забота о здоровье начинается здесь
+                        {t("clinicsPage.floatingSubtitle")}
                       </p>
                     </div>
                   </div>
@@ -165,16 +163,16 @@ export default function Clinics() {
         <div className="mt-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h2 className="text-2xl font-semibold tracking-tight text-[#183d32] sm:text-3xl">
-              Медицинские клиники
+              {t("clinicsPage.sectionTitle")}
             </h2>
             <p className="mt-2 text-sm text-slate-500">
-              Выберите клинику, чтобы узнать больше.
+              {t("clinicsPage.sectionSubtitle")}
             </p>
           </div>
 
           {!loading && !error && (
             <p className="text-sm text-slate-500">
-              Найдено клиник:{" "}
+              {t("clinicsPage.foundCount")}{" "}
               <span className="font-semibold text-[#245541]">
                 {filteredClinics.length}
               </span>
@@ -185,7 +183,7 @@ export default function Clinics() {
         {/* Search */}
         <div className="mt-6">
           <label htmlFor="clinic-search" className="sr-only">
-            Поиск клиник
+            {t("search")}
           </label>
 
           <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm transition focus-within:border-[#54806d] focus-within:ring-4 focus-within:ring-emerald-900/5 sm:max-w-xl">
@@ -207,7 +205,7 @@ export default function Clinics() {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Название, город, адрес..."
+              placeholder={t("clinicsPage.searchPlaceholder")}
               className="min-w-0 flex-1 bg-transparent py-4 text-sm text-slate-800 outline-none placeholder:text-slate-400"
             />
 
@@ -217,7 +215,7 @@ export default function Clinics() {
                 onClick={() => setSearch("")}
                 className="rounded-lg px-2 py-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
               >
-                Очистить
+                {t("clinicsPage.clear")}
               </button>
             )}
           </div>
@@ -358,14 +356,14 @@ export default function Clinics() {
 
                   <span className="absolute bottom-4 left-4 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#245541] shadow-sm">
                     <span className="h-2 w-2 rounded-full bg-emerald-600" />
-                    Медицинская клиника
+                    {t("clinicsPage.badge")}
                   </span>
                 </div>
 
                 {/* Clinic information */}
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <h3 className="text-xl font-semibold tracking-tight text-[#183d32] transition group-hover:text-[#38785b]">
-                    {clinic.name || "Медицинская клиника"}
+                    {clinic.name || t("clinicsPage.badge")}
                   </h3>
 
                   <div className="mt-4 space-y-3">
@@ -388,10 +386,10 @@ export default function Clinics() {
 
                       <div className="min-w-0 pt-1">
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                          Город
+                          {t("clinicsPage.city")}
                         </p>
                         <p className="mt-1 break-words text-sm text-slate-700">
-                          {clinic.cityName || "Город не указан"}
+                          {clinic.cityName || t("cityNotSpecified")}
                         </p>
                       </div>
                     </div>
@@ -414,10 +412,10 @@ export default function Clinics() {
 
                       <div className="min-w-0 pt-1">
                         <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                          Адрес
+                          {t("clinicsPage.address")}
                         </p>
                         <p className="mt-1 break-words text-sm leading-5 text-slate-700">
-                          {clinic.address || "Адрес не указан"}
+                          {clinic.address || t("addressNotSpecified")}
                         </p>
                       </div>
                     </div>
@@ -440,7 +438,7 @@ export default function Clinics() {
 
                         <div className="min-w-0 pt-1">
                           <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                            Телефон
+                            {t("clinicsPage.phone")}
                           </p>
                           <a
                             href={`tel:${clinic.phone}`}
@@ -457,15 +455,9 @@ export default function Clinics() {
                   <div className="mt-auto pt-6">
                     <Link
                       to={`/clinics/${clinic.id}`}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#245541] px-5 py-3.5 text-sm font-semibold text-white transition hover:bg-[#173f35] focus:outline-none focus:ring-4 focus:ring-emerald-900/15"
+                      className="inline-flex w-full items-center justify-center rounded-xl bg-[#245541] px-5 py-3.5 text-center text-sm font-semibold text-white transition hover:bg-[#173f35] focus:outline-none focus:ring-4 focus:ring-emerald-900/15"
                     >
-                      Подробнее о клинике
-                      <span
-                        aria-hidden="true"
-                        className="transition-transform group-hover:translate-x-1"
-                      >
-                        →
-                      </span>
+                      {t("clinicsPage.detailsBtn")}
                     </Link>
                   </div>
                 </div>
@@ -476,7 +468,7 @@ export default function Clinics() {
 
         {/* Footer text */}
         <p className="mt-10 text-center text-xs leading-5 text-slate-400">
-          MedFind · Информация о клиниках для вашего удобства
+          {t("clinicsPage.footerNote")}
         </p>
 
       </section>

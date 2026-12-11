@@ -1,12 +1,14 @@
 
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 
 const API = (
-  import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5195/api"
 ).replace(/\/$/, "");
 
 export default function Pharmacies() {
+  const { t } = useTranslation();
   const [pharmacies, setPharmacies] = useState([]);
   const [cities, setCities] = useState([]);
 
@@ -93,23 +95,21 @@ export default function Pharmacies() {
             {/* Text */}
             <div className="relative z-10">
               <h1 className="mt-7 max-w-xl text-4xl font-bold leading-[1.12] tracking-tight text-[#174d50] sm:text-5xl lg:text-6xl">
-                Your health
+                {t("pharmaciesPage.heroTitle1")}
                 <span className="mt-2 block font-serif font-normal italic text-[#35a69a]">
-                  starts here.
+                  {t("pharmaciesPage.heroTitle2")}
                 </span>
               </h1>
 
               <p className="mt-6 max-w-lg text-sm leading-7 text-[#577b7b] sm:text-base">
-                Discover pharmacies, explore locations and find the right
-                place for your everyday healthcare needs.
+                {t("pharmaciesPage.heroSubtitle")}
               </p>
 
               <a
                 href="#pharmacies-list"
-                className="mt-8 inline-flex items-center gap-4 rounded-full bg-[#218d83] px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-[#218d83]/20 transition duration-300 hover:-translate-y-1 hover:bg-[#176f69] hover:shadow-xl"
+                className="mt-8 inline-flex items-center justify-center rounded-full bg-[#218d83] px-7 py-4 text-center text-sm font-semibold text-white shadow-lg shadow-[#218d83]/20 transition duration-300 hover:-translate-y-1 hover:bg-[#176f69] hover:shadow-xl"
               >
-                Explore pharmacies
-                <span className="text-lg">↗</span>
+                {t("pharmaciesPage.exploreBtn")}
               </a>
 
             </div>
@@ -133,10 +133,10 @@ export default function Pharmacies() {
                   </div>
                   <div>
                     <p className="text-sm font-bold text-[#174d50]">
-                      Find your pharmacy
+                      {t("pharmaciesPage.floatingTitle")}
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      Healthcare made easier
+                      {t("pharmaciesPage.floatingSubtitle")}
                     </p>
                   </div>
                 </div>
@@ -156,36 +156,36 @@ export default function Pharmacies() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <h2 className="text-2xl font-semibold tracking-tight text-[#183d32] sm:text-3xl">
-                Аптеки
+                {t("pharmaciesPage.sectionTitle")}
               </h2>
               <p className="mt-2 text-sm text-slate-500">
-                Найдите аптеку и изучите доступную информацию.
+                {t("pharmaciesPage.sectionSubtitle")}
               </p>
             </div>
 
             <span className="text-sm text-slate-500">
-              {pharmacies.length} аптек
+              {pharmacies.length} {t("pharmaciesPage.countSuffix")}
             </span>
           </div>
 
           <div className="mt-6 grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:grid-cols-2">
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
-                Поиск аптеки
+                {t("pharmaciesPage.searchLabel")}
               </label>
 
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Введите название аптеки..."
+                placeholder={t("pharmaciesPage.searchPlaceholder")}
                 className="w-full rounded-xl border border-stone-300 px-4 py-3 outline-none transition focus:border-[#54866b] focus:ring-2 focus:ring-emerald-100"
               />
             </div>
 
             <div>
               <label className="mb-2 block text-sm font-medium text-slate-700">
-                Фильтр по городу
+                {t("pharmaciesPage.cityFilterLabel")}
               </label>
 
               <select
@@ -193,7 +193,7 @@ export default function Pharmacies() {
                 onChange={(e) => setCityId(e.target.value)}
                 className="w-full rounded-xl border border-stone-300 bg-white px-4 py-3 outline-none transition focus:border-[#54866b] focus:ring-2 focus:ring-emerald-100"
               >
-                <option value="">Все города</option>
+                <option value="">{t("pharmaciesPage.allCities")}</option>
 
                 {cities.map((city) => (
                   <option key={city.id} value={city.id}>
@@ -231,10 +231,10 @@ export default function Pharmacies() {
             <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center">
               <div className="text-5xl">💊</div>
               <h3 className="mt-5 text-lg font-semibold text-[#183d32]">
-                Аптеки не найдены
+                {t("pharmaciesPage.emptyTitle")}
               </h3>
               <p className="mt-2 text-sm text-slate-500">
-                Попробуйте изменить поисковый запрос или выбрать другой город.
+                {t("pharmaciesPage.emptyText")}
               </p>
             </div>
           ) : (
@@ -265,7 +265,7 @@ export default function Pharmacies() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
 
                     <span className="absolute bottom-4 left-4 rounded-full border border-white/30 bg-white/95 px-3 py-1.5 text-xs font-semibold text-[#245541] shadow-sm">
-                      Аптека
+                      {t("pharmaciesPage.badge")}
                     </span>
                   </div>
 
@@ -275,22 +275,22 @@ export default function Pharmacies() {
                     </h3>
 
                     <p className="mt-2 text-sm font-medium text-[#54866b]">
-                      {pharmacy.cityName || "Город не указан"}
+                      {pharmacy.cityName || t("cityNotSpecified")}
                     </p>
 
                     <div className="mt-4 space-y-3">
                       <p className="text-sm leading-6 text-slate-600">
                         <span className="font-semibold text-slate-800">
-                          Адрес:
+                          {t("pharmaciesPage.address")}
                         </span>{" "}
-                        {pharmacy.address || "Не указан"}
+                        {pharmacy.address || t("pharmaciesPage.notSpecified")}
                       </p>
 
                       <p className="text-sm text-slate-600">
                         <span className="font-semibold text-slate-800">
-                          Телефон:
+                          {t("pharmaciesPage.phone")}
                         </span>{" "}
-                        {pharmacy.phone || "Не указан"}
+                        {pharmacy.phone || t("pharmaciesPage.notSpecified")}
                       </p>
                     </div>
 
@@ -301,10 +301,7 @@ export default function Pharmacies() {
                     )}
 
                     <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-sm font-semibold text-[#245541]">
-                      Подробнее об аптеке
-                      <span className="transition-transform group-hover:translate-x-1">
-                        →
-                      </span>
+                      {t("pharmaciesPage.detailsBtn")}
                     </div>
                   </div>
                 </Link>
@@ -314,7 +311,7 @@ export default function Pharmacies() {
         </div>
 
         <p className="mt-10 text-center text-xs leading-5 text-slate-400">
-          MedFind · Аптеки для вашего удобства
+          {t("pharmaciesPage.footerNote")}
         </p>
       </div>
     </main>

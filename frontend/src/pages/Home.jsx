@@ -2,10 +2,10 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import DoctorCard from "../components/DoctorCard";
+import { formatSpecialtyName, getExperienceYearsLabel } from "./doctorSearchUtils";
 
 const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
+  import.meta.env.VITE_API_BASE_URL || "http://localhost:5195/api"
 ).replace(/\/$/, "");
 
 const specialties = [
@@ -44,9 +44,15 @@ const specialties = [
 ];
 
 function normalizeDoctor(doctor) {
+  const rawSpecialty =
+    doctor.specialties?.map((item) => item.name).join(", ") ??
+    doctor.specialty ??
+    "";
+
   return {
     id: doctor.id,
     name: doctor.fullName || doctor.name || "Врач",
+    specialty: formatSpecialtyName(rawSpecialty, "Специалист"),
     rating: doctor.averageRating ?? doctor.rating ?? 0,
     price: doctor.consultationPrice ?? doctor.price ?? 0,
     experience: doctor.experienceYears ?? doctor.experience ?? 0,
@@ -130,16 +136,14 @@ export default function Home() {
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pt-7 pb-16 sm:px-8 sm:pb-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-4 lg:pb-24">
          <div className="relative z-10">
             <h1 className="mt-7 max-w-3xl font-display text-5xl font-semibold leading-[1.08] tracking-[-0.045em] text-[#122d43] sm:text-6xl lg:text-7xl">
-              Врачи, клиники и аптеки{" "}
+              {t("homePage.heroTitle1")}{" "}
               <span className="mt-1 block text-[#087b78]">
-                в одном месте
+                {t("homePage.heroTitle2")}
               </span>
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-8 text-[#637587] sm:text-lg">
-              С MedFind вы можете сравнить врачей по стажу и стоимости консультации
-              и записаться на приём онлайн. Здесь же можно посмотреть адреса клиник
-              и узнать, какие лекарства есть в каталогах аптек.
+              {t("homePage.heroSubtitle")}
             </p>
           </div>
 
@@ -161,9 +165,9 @@ export default function Home() {
                     ♡
                   </div>
                   <div>
-                    <p className="text-xs text-[#718092]">Ваше здоровье</p>
+                    <p className="text-xs text-[#718092]">{t("homePage.badgeHealth")}</p>
                     <p className="mt-1 text-sm font-semibold text-[#122d43]">
-                      В надёжных руках
+                      {t("homePage.badgeSafeHands")}
                     </p>
                   </div>
                 </div>
@@ -171,10 +175,10 @@ export default function Home() {
 
               <div className="absolute right-0 top-10 z-20 max-w-[145px] rotate-3 rounded-2xl border border-white bg-white/95 p-4 shadow-lg sm:right-1">
                 <p className="text-sm font-semibold leading-5 text-[#087b78]">
-                  Найдите своего специалиста
+                  {t("homePage.badgeFindSpec")}
                 </p>
                 <p className="mt-2 text-xs leading-5 text-[#718092]">
-                  Просто. Удобно. Надёжно.
+                  {t("homePage.badgeSimple")}
                 </p>
               </div>
             </div>
@@ -184,9 +188,9 @@ export default function Home() {
         <div className="border-t border-[#edf0ed] bg-white/70">
           <div className="mx-auto grid max-w-7xl gap-5 px-5 py-6 sm:grid-cols-3 sm:px-8">
             {[
-              ["01", "Найдите врача", "По специальности или имени"],
-              ["02", "Сравните варианты", "Изучите опыт и стоимость"],
-              ["03", "Запланируйте визит", "Выберите удобное время"],
+              ["01", t("homePage.step1Title"), t("homePage.step1Desc")],
+              ["02", t("homePage.step2Title"), t("homePage.step2Desc")],
+              ["03", t("homePage.step3Title"), t("homePage.step3Desc")],
             ].map(([number, title, description]) => (
               <div key={number} className="flex items-center gap-4">
                 <span className="font-display text-2xl text-[#087b78]/60">
@@ -208,20 +212,14 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 sm:pt-20">
         <div className="rounded-3xl bg-[#122d43] p-7 text-white sm:p-10">
           <h2 className="font-display text-3xl font-semibold sm:text-4xl">
-            Как работает MedFind
+            {t("homePage.howWorksTitle")}
           </h2>
 
           <ol className="mt-7 grid gap-6 sm:grid-cols-3">
             {[
-              ["Выберите раздел", "Откройте каталог врачей, клиник или аптек."],
-              [
-                "Изучите профиль",
-                "Посмотрите стаж и стоимость приёма, адрес клиники или список лекарств в аптеке.",
-              ],
-              [
-                "Запишитесь на приём",
-                "Выберите свободное время в профиле врача.",
-              ],
+              [t("homePage.howWork1Title"), t("homePage.howWork1Desc")],
+              [t("homePage.howWork2Title"), t("homePage.howWork2Desc")],
+              [t("homePage.howWork3Title"), t("homePage.howWork3Desc")],
             ].map(([title, text]) => (
               <li key={title} className="border-t border-white/25 pt-4">
                 <h3 className="font-semibold">{title}</h3>
@@ -232,9 +230,8 @@ export default function Home() {
         </div>
       </section>
 
-      <CatalogIntro title="Найдите подходящего врача">
-        Сравните специалистов по стажу и стоимости консультации, затем откройте
-        профиль врача, чтобы выбрать время приёма.
+      <CatalogIntro title={t("homePage.introDoctorTitle")}>
+        {t("homePage.introDoctorDesc")}
       </CatalogIntro>
 
       {/* Doctors */}
@@ -243,10 +240,10 @@ export default function Home() {
         className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-20 sm:px-8 sm:pt-24"
       >
         <SectionTitle
-          title="Врачи"
-          description="Сравните специальности, стаж и стоимость приёма перед записью."
+          title={t("doctors")}
+          description={t("homePage.doctorsDesc")}
           link="/search"
-          linkText="Все врачи"
+          linkText={t("homePage.allDoctors")}
         />
 
         <div className="mt-8">
@@ -258,7 +255,7 @@ export default function Home() {
               className="rounded-3xl border border-red-100 bg-white p-8 text-center"
             >
               <p className="font-semibold text-red-700">
-                Не удалось загрузить врачей
+                {t("doctorSearch.loadErrorTitle")}
               </p>
               <p className="mt-2 text-sm text-[#718092]">{error}</p>
             </div>
@@ -279,8 +276,8 @@ export default function Home() {
         </div>
       </section>
       
-      <CatalogIntro title="Выберите клинику">
-        Посмотрите, где находится клиника и какие врачи там принимают.
+      <CatalogIntro title={t("homePage.introClinicTitle")}>
+        {t("homePage.introClinicDesc")}
       </CatalogIntro>
 
       {/* Clinics */}
@@ -290,10 +287,10 @@ export default function Home() {
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <SectionTitle
-            title="Клиники"
-            description="Посмотрите адреса клиник и узнайте, какие специалисты там принимают."
+            title={t("clinics")}
+            description={t("homePage.clinicsDesc")}
             link="/clinics"
-            linkText="Все клиники"
+            linkText={t("homePage.allClinics")}
           />
 
           <div className="mt-8">
@@ -302,7 +299,12 @@ export default function Home() {
             ) : clinics.length > 0 ? (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                 {clinics.map((clinic) => (
-                  <ClinicCard key={clinic.id} clinic={clinic} />
+                  <ClinicCard
+                    key={clinic.id}
+                    clinic={clinic}
+                    fallbackName={t("homePage.clinicFallback")}
+                    detailsLabel={t("homePage.clinicDetailsLabel")}
+                  />
                 ))}
               </div>
             ) : (
@@ -310,7 +312,7 @@ export default function Home() {
                 title="Клиники скоро появятся"
                 description="Посмотрите страницу всех медицинских учреждений."
                 link="/clinics"
-                linkText="Все клиники"
+                linkText={t("homePage.allClinics")}
               />
             )}
           </div>
@@ -318,8 +320,8 @@ export default function Home() {
       </section>
 
 
-      <CatalogIntro title="Найдите аптеку в своём городе">
-        Откройте профиль аптеки, чтобы посмотреть её адрес и список лекарств.
+      <CatalogIntro title={t("homePage.introPharmacyTitle")}>
+        {t("homePage.introPharmacyDesc")}
       </CatalogIntro>
 
       <PharmacySection />
@@ -332,6 +334,7 @@ export default function Home() {
 }
 
 function PharmacySection() {
+  const { t } = useTranslation();
   const [pharmacies, setPharmacies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -372,10 +375,10 @@ function PharmacySection() {
       className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-20 sm:px-8 sm:pt-24"
     >
       <SectionTitle
-        title="Аптеки"
-        description="Посмотрите адреса аптек и список лекарств в их профилях."
+        title={t("pharmacies")}
+        description={t("homePage.pharmaciesDesc")}
         link="/pharmacies"
-        linkText="Все аптеки"
+        linkText={t("homePage.allPharmacies")}
       />
 
       <div className="mt-8">
@@ -387,8 +390,8 @@ function PharmacySection() {
             className="rounded-2xl border border-[#e8eeeb] bg-white p-6 text-sm text-[#637587]"
           >
             {error
-              ? "Не удалось загрузить аптеки."
-              : "В каталоге пока нет аптек."}
+              ? t("homePage.pharmaciesLoadError")
+              : t("homePage.pharmaciesEmpty")}
           </p>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -397,8 +400,8 @@ function PharmacySection() {
                 key={pharmacy.id}
                 clinic={pharmacy}
                 to={`/pharmacies/${pharmacy.id}`}
-                fallbackName="Аптека"
-                detailsLabel="Подробнее об аптеке"
+                fallbackName={t("homePage.pharmacyFallback")}
+                detailsLabel={t("homePage.pharmacyDetails")}
               />
             ))}
           </div>
@@ -450,6 +453,7 @@ function SectionTitle({ eyebrow, title, description, link, linkText }) {
 }
 
 function DoctorPreview({ doctor }) {
+  const { t, i18n } = useTranslation();
   const rating = Number(doctor.rating);
   const price = Number(doctor.price);
   const hasPhoto = Boolean(doctor.photoUrl);
@@ -479,13 +483,13 @@ function DoctorPreview({ doctor }) {
         )}
 
         <div className="absolute bottom-3 left-3 rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-xs font-bold text-[#176d62] shadow-sm">
-          ★ {Number.isFinite(rating) && rating > 0 ? rating.toFixed(1) : "Новый"}
+          ★ {Number.isFinite(rating) && rating > 0 ? rating.toFixed(1) : t("homePage.newBadge")}
         </div>
       </Link>
 
       <div className="p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#087b78]">
-          {doctor.specialty}
+          {formatSpecialtyName(doctor.specialty, doctor.specialty, i18n.language)}
         </p>
         <h3 className="mt-2 line-clamp-2 min-h-12 font-display text-lg font-semibold leading-6 text-[#122d43]">
           {doctor.name}
@@ -495,8 +499,8 @@ function DoctorPreview({ doctor }) {
           <div className="flex items-center gap-2">
             <span className="text-[#087b78]">◷</span>
             <span>
-              Стаж: {doctor.experience || 0}{" "}
-              {getYearsLabel(doctor.experience)}
+              {t("homePage.experiencePrefix")} {doctor.experience || 0}{" "}
+              {getExperienceYearsLabel(doctor.experience, i18n.language)}
             </span>
           </div>
 
@@ -509,11 +513,11 @@ function DoctorPreview({ doctor }) {
         </div>
 
         <div className="mt-5 border-t border-[#edf0ed] pt-4">
-          <p className="text-xs text-[#718092]">Стоимость приёма</p>
+          <p className="text-xs text-[#718092]">{t("homePage.consultationPrice")}</p>
           <p className="mt-1 text-xl font-semibold text-[#122d43]">
             {Number.isFinite(price) && price > 0
               ? `${price.toLocaleString("ru-RU")} ₸`
-              : "Уточняется"}
+              : t("homePage.priceTbd")}
           </p>
         </div>
 
@@ -522,13 +526,13 @@ function DoctorPreview({ doctor }) {
             to={`/doctor/${doctor.id}`}
             className="rounded-full border border-[#cddbdc] px-2 py-3 text-center text-xs font-semibold text-[#173c50] transition hover:bg-[#f0f7f4] sm:text-sm"
           >
-            Подробнее
+            {t("details")}
           </Link>
           <Link
             to={`/doctor/${doctor.id}#booking`}
             className="rounded-full bg-[#086e70] px-2 py-3 text-center text-xs font-semibold text-white transition hover:bg-[#075c5e] sm:text-sm"
           >
-            Записаться
+            {t("homePage.book")}
           </Link>
         </div>
       </div>

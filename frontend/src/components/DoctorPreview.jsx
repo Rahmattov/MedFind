@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { formatSpecialtyName, getExperienceYearsLabel } from "../pages/doctorSearchUtils";
 
 export default function DoctorPreview({ doctor }) {
+  const { t, i18n } = useTranslation();
   const rating = Number(doctor.rating);
   const price = Number(doctor.price);
   const hasPhoto = Boolean(doctor.photoUrl);
@@ -30,13 +33,13 @@ export default function DoctorPreview({ doctor }) {
         )}
 
         <div className="absolute bottom-3 left-3 rounded-full border border-white/80 bg-white/95 px-3 py-1.5 text-xs font-bold text-[#176d62] shadow-sm">
-          ★ {Number.isFinite(rating) && rating > 0 ? rating.toFixed(1) : "Новый"}
+          ★ {Number.isFinite(rating) && rating > 0 ? rating.toFixed(1) : t("homePage.newBadge")}
         </div>
       </Link>
 
       <div className="p-5">
         <p className="text-xs font-semibold uppercase tracking-wide text-[#087b78]">
-          {doctor.specialty}
+          {formatSpecialtyName(doctor.specialty, t("doctorCard.specialtyNotSpecified"), i18n.language)}
         </p>
         <h3 className="mt-2 line-clamp-2 min-h-12 font-display text-lg font-semibold leading-6 text-[#122d43]">
           {doctor.name}
@@ -46,8 +49,8 @@ export default function DoctorPreview({ doctor }) {
           <div className="flex items-center gap-2">
             <span className="text-[#087b78]">◷</span>
             <span>
-              Стаж: {doctor.experience || 0}{" "}
-              {getYearsLabel(doctor.experience)}
+              {t("homePage.experiencePrefix")} {doctor.experience || 0}{" "}
+              {getExperienceYearsLabel(doctor.experience, i18n.language)}
             </span>
           </div>
 
@@ -60,11 +63,11 @@ export default function DoctorPreview({ doctor }) {
         </div>
 
         <div className="mt-5 border-t border-[#edf0ed] pt-4">
-          <p className="text-xs text-[#718092]">Стоимость приёма</p>
+          <p className="text-xs text-[#718092]">{t("homePage.consultationPrice")}</p>
           <p className="mt-1 text-xl font-semibold text-[#122d43]">
             {Number.isFinite(price) && price > 0
               ? `${price.toLocaleString("ru-RU")} ₸`
-              : "Уточняется"}
+              : t("homePage.priceTbd")}
           </p>
         </div>
 
@@ -73,13 +76,13 @@ export default function DoctorPreview({ doctor }) {
             to={`/doctor/${doctor.id}`}
             className="rounded-full border border-[#cddbdc] px-2 py-3 text-center text-xs font-semibold text-[#173c50] transition hover:bg-[#f0f7f4] sm:text-sm"
           >
-            Подробнее
+            {t("details")}
           </Link>
           <Link
             to={`/doctor/${doctor.id}#booking`}
             className="rounded-full bg-[#086e70] px-2 py-3 text-center text-xs font-semibold text-white transition hover:bg-[#075c5e] sm:text-sm"
           >
-            Записаться
+            {t("homePage.book")}
           </Link>
         </div>
       </div>
@@ -95,15 +98,4 @@ function initials(name = "") {
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("");
-}
-
-function getYearsLabel(value) {
-  const number = Math.abs(Number(value) || 0);
-  const lastTwo = number % 100;
-  const last = number % 10;
-
-  if (lastTwo >= 11 && lastTwo <= 14) return "лет";
-  if (last === 1) return "год";
-  if (last >= 2 && last <= 4) return "года";
-  return "лет";
 }

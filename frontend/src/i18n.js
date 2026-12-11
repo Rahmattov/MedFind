@@ -4,15 +4,19 @@ import { initReactI18next } from "react-i18next";
 
 import ru from "./locales/ru.json";
 import en from "./locales/en.json";
-import tg from "./locales/tg.json";
+import tj from "./locales/tj.json";
+
+const savedLanguage = localStorage.getItem("medfind-language") || "ru";
+const initialLanguage = savedLanguage === "tg" ? "tj" : savedLanguage;
 
 i18n.use(initReactI18next).init({
   resources: {
     ru: { translation: ru },
     en: { translation: en },
-    tg: { translation: tg },
+    tj: { translation: tj },
+    tg: { translation: tj },
   },
-  lng: localStorage.getItem("medfind-language") || "ru",
+  lng: initialLanguage,
   fallbackLng: "ru",
   interpolation: {
     escapeValue: false,
