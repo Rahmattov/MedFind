@@ -2,6 +2,8 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { doctors as mockDoctors } from "../data/doctors";
+import { useAuth } from "../auth/AuthContext";
+import ProfilePhotoForm from "../components/ProfilePhotoForm";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
@@ -44,6 +46,12 @@ async function readResponse(response) {
 
 export default function DoctorProfile() {
   const { id } = useParams();
+
+  const { patient } = useAuth();
+
+  const canEditPhoto =
+    patient?.role === "doctor" &&
+    patient.id?.toLowerCase() === id.toLowerCase();
 
   const mockDoctor = mockDoctors.find(
     (item) => String(item.id) === id
@@ -458,6 +466,19 @@ async function handleReviewSubmit(event) {
       </section>
 
       <div className="relative mx-auto -mt-16 max-w-7xl px-5 sm:px-8">
+        {canEditPhoto && !loadError && (
+          <ProfilePhotoForm
+            key={doctor.id}
+            endpoint={`/doctors/${doctor.id}/photo`}
+            photoUrl={doctor.photoUrl}
+            maxLength={500}
+            onSaved={(photoUrl) =>
+              setDoctor((current) =>
+                current?.id === doctor.id ? { ...current, photoUrl } : current
+              )
+            }
+          />
+        )}
         <section className="rounded-[2rem] border border-slate-200/80 bg-white p-6 shadow-xl shadow-slate-900/[0.06] sm:p-9 lg:p-10">
           <div className="flex flex-col gap-6 md:flex-row md:items-center">
             <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-[1.75rem] bg-[#e5f3f4] text-3xl font-bold text-[#173f53] ring-4 ring-white shadow-md sm:h-32 sm:w-32">

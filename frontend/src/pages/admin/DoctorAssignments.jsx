@@ -1,257 +1,240 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 
 const API = (
   import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
 ).replace(/\/$/, "");
 
+async function request(token, path, options = {}) {
+  const response = await fetch(`${API}${path}`, {
+    ...options,
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (response.status === 204) return null;
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new Error(
+      data?.error || data?.message || data?.title || `HTTP ${response.status}`,
+    );
+  }
+
+  return data;
+}
+
 export default function DoctorAssignments() {
   const { token } = useOutletContext();
-
   const [doctors, setDoctors] = useState([]);
   const [clinics, setClinics] = useState([]);
   const [selectedClinics, setSelectedClinics] = useState({});
-
   const [loading, setLoading] = useState(true);
-  const [busyId, setBusyId] = useState(null);
+  const [busyRow, setBusyRow] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function request(path, options = {}) {
-    const response = await fetch(`${API}${path}`, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...options.headers,
-      },
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      throw new Error(data?.message || data?.title || "Request failed");
-    }
-
-    return data;
-  }
-
-  async function loadData() {
+  const loadData = useCallback(async (signal) => {
     setLoading(true);
     setError("");
 
     try {
-      const [doctorsData, clinicsData] = await Promise.all([
-        request("/admin/doctors-without-clinics"),
-        request("/admin/assignable-clinics"),
+      const [doctorList, clinicList] = await Promise.all([
+        request(token, "/admin/doctor-assignments", { signal }),
+        request(token, "/admin/assignable-clinics", { signal }),
       ]);
 
-      setDoctors(
-        Array.isArray(doctorsData) ? doctorsData : doctorsData?.items || []
-      );
+      if (signal?.aborted) return;
 
-      setClinics(
-        Array.isArray(clinicsData) ? clinicsData : clinicsData?.items || []
-      );
+      setDoctors(doctorList);
+      setClinics(clinicList);
+      setSelectedClinics({});
     } catch (err) {
-      setError(err.message);
+      if (!signal?.aborted) setError(err.message);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
-  }
+  }, [token]);
 
-  async function assignClinic(doctor) {
-    const doctorId = doctor.id ?? doctor.doctorId;
-    const clinicId = selectedClinics[doctorId];
+  useEffect(() => {
+    const controller = new AbortController();
+    loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData]);
 
-    if (!clinicId) {
-      setError("Please select a clinic first.");
-      return;
-    }
+  async function saveAssignment(doctor, currentClinic, rowKey) {
+    const clinicId = selectedClinics[rowKey];
+    if (!clinicId || busyRow !== null) return;
 
-    setBusyId(doctorId);
+    setBusyRow(rowKey);
     setError("");
     setNotice("");
 
+    const basePath = `/admin/doctors/${doctor.id}/clinics`;
+    const path = currentClinic
+      ? `${basePath}/${currentClinic.id}/replace/${clinicId}`
+      : `${basePath}/${clinicId}`;
+
     try {
-      await request(
-        `/admin/doctors/${doctorId}/clinics/${clinicId}`,
-        { method: "PUT" }
-      );
-
-      setNotice(`Clinic successfully assigned to ${doctor.fullName || "doctor"}.`);
-
-      setSelectedClinics((prev) => ({
-        ...prev,
-        [doctorId]: "",
-      }));
-
+      await request(token, path, { method: "PUT" });
       await loadData();
+      setNotice(`Clinic assignment saved for ${doctor.fullName}.`);
     } catch (err) {
       setError(err.message);
     } finally {
-      setBusyId(null);
+      setBusyRow(null);
     }
   }
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  function getDoctorId(doctor) {
-    return doctor.id ?? doctor.doctorId;
-  }
-
-  function getClinicId(clinic) {
-    return clinic.id ?? clinic.clinicId;
-  }
+  const unassigned = doctors.filter((doctor) => doctor.clinics.length === 0);
+  const assigned = doctors.filter((doctor) => doctor.clinics.length > 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold text-slate-900">
-            Doctor Assignments
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Assign available clinics to doctors who currently have no clinic.
-          </p>
-        </div>
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-3xl font-bold text-slate-900">
+          Doctor Assignments
+        </h1>
 
         <button
-          onClick={loadData}
-          className="rounded-xl bg-teal-700 px-5 py-3 font-semibold text-white hover:bg-teal-800"
+          type="button"
+          onClick={() => {
+            setNotice("");
+            loadData();
+          }}
+          disabled={loading || busyRow !== null}
+          className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           Refresh
         </button>
-      </div>
+      </header>
 
       {error && (
-        <div className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+        <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
           {error}
-        </div>
+        </p>
       )}
 
       {notice && (
-        <div className="rounded-xl bg-green-50 p-4 text-sm text-green-700">
+        <p role="status" className="rounded-lg bg-green-50 p-4 text-sm text-green-700">
           {notice}
-        </div>
+        </p>
       )}
 
       {loading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-slate-500">
-          Loading assignments...
-        </div>
+        <p role="status" className="text-sm text-slate-600">
+          Loading assignments…
+        </p>
       ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <StatCard
-              label="Doctors without clinics"
-              value={doctors.length}
-            />
-            <StatCard
-              label="Available clinics"
-              value={clinics.length}
-            />
-          </div>
+        [
+          { title: "Unassigned doctors", doctors: unassigned },
+          { title: "Assigned doctors", doctors: assigned },
+        ].map(({ title, doctors: group }) => (
+          <section key={title} className="rounded-xl border border-slate-200 bg-white">
+            <h2 className="p-4 text-lg font-semibold text-slate-900">
+              {title} ({group.length})
+            </h2>
 
-          {doctors.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-              <h2 className="text-lg font-semibold text-slate-800">
-                No doctors need assignment
-              </h2>
-              <p className="mt-2 text-sm text-slate-500">
-                All listed doctors already have a clinic.
+            {group.length === 0 ? (
+              <p className="px-4 pb-4 text-sm text-slate-500">
+                No doctors in this list.
               </p>
-            </div>
-          ) : clinics.length === 0 ? (
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
-              No assignable clinics are available.
-            </div>
-          ) : (
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 text-slate-500">
-                  <tr>
-                    <th className="p-4">Doctor</th>
-                    <th className="p-4">Email</th>
-                    <th className="p-4">Select clinic</th>
-                    <th className="p-4">Action</th>
-                  </tr>
-                </thead>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 text-slate-600">
+                    <tr>
+                      <th scope="col" className="p-4">Doctor</th>
+                      <th scope="col" className="p-4">Current clinic</th>
+                      <th scope="col" className="p-4">New clinic</th>
+                      <th scope="col" className="p-4">Action</th>
+                    </tr>
+                  </thead>
 
-                <tbody>
-                  {doctors.map((doctor) => {
-                    const doctorId = getDoctorId(doctor);
+                  <tbody>
+                    {group.map((doctor) => {
+                      const currentClinics = doctor.clinics.length
+                        ? doctor.clinics
+                        : [null];
 
-                    return (
-                      <tr
-                        key={doctorId}
-                        className="border-t border-slate-100"
-                      >
-                        <td className="p-4 font-medium text-slate-900">
-                          {doctor.fullName || "Unnamed"}
-                        </td>
+                      const choices = clinics.filter(
+                        (clinic) => !doctor.clinics.some(
+                          (current) => current.id === clinic.id,
+                        ),
+                      );
 
-                        <td className="p-4">
-                          {doctor.email || "—"}
-                        </td>
+                      return currentClinics.map((currentClinic) => {
+                        const rowKey = `${doctor.id}:${currentClinic?.id ?? "new"}`;
+                        const selected = selectedClinics[rowKey] || "";
 
-                        <td className="p-4">
-                          <select
-                            value={selectedClinics[doctorId] || ""}
-                            onChange={(e) =>
-                              setSelectedClinics((prev) => ({
-                                ...prev,
-                                [doctorId]: e.target.value,
-                              }))
-                            }
-                            className="min-w-48 rounded-lg border border-slate-200 bg-white px-3 py-2 outline-none focus:border-teal-600"
-                          >
-                            <option value="">Choose a clinic</option>
+                        return (
+                          <tr key={rowKey} className="border-t border-slate-100">
+                            <td className="p-4">
+                              <p className="font-medium text-slate-900">
+                                {doctor.fullName}
+                              </p>
+                              <p className="text-slate-500">{doctor.email}</p>
+                            </td>
 
-                            {clinics.map((clinic) => {
-                              const clinicId = getClinicId(clinic);
+                            <td className="p-4">
+                              {currentClinic?.name ?? "Unassigned"}
+                            </td>
 
-                              return (
-                                <option key={clinicId} value={clinicId}>
-                                  {clinic.name ||
-                                    clinic.clinicName ||
-                                    `Clinic #${clinicId}`}
+                            <td className="p-4">
+                              <select
+                                aria-label={`New clinic for ${doctor.fullName} (${currentClinic?.name ?? "unassigned"})`}
+                                value={selected}
+                                disabled={!choices.length || busyRow !== null}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  setSelectedClinics((previous) => ({
+                                    ...previous,
+                                    [rowKey]: value,
+                                  }));
+                                }}
+                                className="min-w-48 rounded-lg border border-slate-300 bg-white px-3 py-2"
+                              >
+                                <option value="">
+                                  {choices.length
+                                    ? "Choose a clinic"
+                                    : "No clinics available"}
                                 </option>
-                              );
-                            })}
-                          </select>
-                        </td>
+                                {choices.map((clinic) => (
+                                  <option key={clinic.id} value={clinic.id}>
+                                    {clinic.name}
+                                    {clinic.cityName ? ` — ${clinic.cityName}` : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
 
-                        <td className="p-4">
-                          <button
-                            disabled={busyId === doctorId}
-                            onClick={() => assignClinic(doctor)}
-                            className="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
-                          >
-                            {busyId === doctorId ? "Assigning..." : "Assign"}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+                            <td className="p-4">
+                              <button
+                                type="button"
+                                disabled={!selected || busyRow !== null}
+                                onClick={() =>
+                                  saveAssignment(doctor, currentClinic, rowKey)
+                                }
+                                className="rounded-lg bg-teal-700 px-4 py-2 font-semibold text-white hover:bg-teal-800 disabled:opacity-50"
+                              >
+                                {busyRow === rowKey
+                                  ? "Saving…"
+                                  : currentClinic
+                                    ? "Reassign"
+                                    : "Assign"}
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      });
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        ))
       )}
-    </div>
-  );
-}
-
-function StatCard({ label, value }) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-2 text-3xl font-bold text-slate-900">{value}</p>
     </div>
   );
 }

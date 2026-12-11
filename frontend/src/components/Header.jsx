@@ -38,19 +38,19 @@ export default function Header() {
         <Link
           to="/"
           onClick={() => setMenuOpen(false)}
-          className="group mr-auto flex shrink-0 items-center gap-3"
+          className="group mr-auto flex shrink-0 items-center gap-1"
           aria-label="MedFind — главная"
         >
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-900 text-teal-300 shadow-lg shadow-slate-900/10 transition duration-300 group-hover:rotate-[-5deg] group-hover:bg-teal-800">
-            <PulseIcon />
-          </span>
-
+          <img
+            src="/logo.jpg"
+            alt=""
+            width={40}
+            height={40}
+            className="h-8 w-8 shrink-0 object-contain sm:h-10 sm:w-10"
+          />
           <span className="flex flex-col">
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
+            <span className="text-2xl font-extrabold tracking-tight text-slate-900">
               Med<span className="text-teal-700">Find</span>
-            </span>
-            <span className="-mt-0.5 text-[10px] font-semibold uppercase tracking-[0.19em] text-slate-400">
-              Healthcare, simplified
             </span>
           </span>
         </Link>

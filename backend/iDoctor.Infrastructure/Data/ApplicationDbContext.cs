@@ -17,6 +17,7 @@ public class ApplicationDbContext : IdentityDbContext<User, ApplicationRole, Gui
     public DbSet<DoctorReview> DoctorReviews => Set<DoctorReview>();
     public DbSet<Specialty> Specialties => Set<Specialty>();
     public DbSet<Clinic> Clinics => Set<Clinic>();
+    public DbSet<ClinicService> ClinicServices => Set<ClinicService>();
     public DbSet<Pharmacy> Pharmacies => Set<Pharmacy>();
     public DbSet<Medicine> Medicines => Set<Medicine>();
     public DbSet<City> Cities => Set<City>();
@@ -24,19 +25,27 @@ public class ApplicationDbContext : IdentityDbContext<User, ApplicationRole, Gui
     public DbSet<AppointmentSlot> AppointmentSlots => Set<AppointmentSlot>();
     public DbSet<Appointment> Appointments => Set<Appointment>();
 
-    protected override void OnModelCreating(ModelBuilder modelBuilder)
+   protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        // Identity's mappings must come FIRST so our configs can override them
+        // Identity's mappings must come FIRST.
         base.OnModelCreating(modelBuilder);
+
+        // Make PhoneNumber optional.
+        modelBuilder.Entity<User>()
+            .Property(u => u.PhoneNumber)
+            .IsRequired(false);
+
         modelBuilder.Entity<User>()
             .HasOne(u => u.ManagedPharmacy)
             .WithMany()
             .HasForeignKey(u => u.ManagedPharmacyId)
             .OnDelete(DeleteBehavior.SetNull);
 
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(ApplicationDbContext).Assembly);
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(ApplicationDbContext).Assembly
+        );
 
-        // Give Identity's tables names consistent with the rest of the schema
+        // Identity table names.
         modelBuilder.Entity<ApplicationRole>().ToTable("roles");
         modelBuilder.Entity<IdentityUserRole<Guid>>().ToTable("user_roles");
         modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims");

@@ -33,7 +33,6 @@ const navigation = [
   { label: "Doctors", path: "/admin/doctors", icon: "⚕" },
   { label: "Clinics", path: "/admin/clinics", icon: "▦" },
   { label: "Clinic Requests", path: "/admin/clinic-requests", icon: "▤" },
-  { label: "Pharmacies", path: "/admin/pharmacies", icon: "💊" },
   { label: "Pharmacy Requests", path: "/admin/pharmacy-requests", icon: "▤" },
   { label: "Doctor Assignments", path: "/admin/doctor-assignments", icon: "⇄" },
 ];

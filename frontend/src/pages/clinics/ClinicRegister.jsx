@@ -110,8 +110,8 @@ export default function ClinicRegister() {
 
   return (
     <section className="mx-auto max-w-4xl px-6 py-12">
-      <Link to="/clinics" className="text-sm font-semibold text-brand-700 hover:underline">
-        ← Вернуться к клиникам
+      <Link to="../Register" className="text-sm font-semibold text-brand-700 hover:underline">
+        ← Вернуться назад
       </Link>
 
       <div className="mt-6 rounded-3xl border border-stone-200 bg-white p-6 shadow-soft sm:p-10">

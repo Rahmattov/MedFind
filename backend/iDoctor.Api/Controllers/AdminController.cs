@@ -704,4 +704,81 @@ public async Task<IActionResult> GetDoctorsWithoutClinics()
             reason = clinic.RejectionReason
         });
     }
+
+    [HttpGet("doctor-assignments")]
+public async Task<IActionResult> GetDoctorAssignments(
+    CancellationToken cancellationToken)
+{
+    var doctors = await _db.Doctors
+        .AsNoTracking()
+        .OrderBy(d => d.User.FullName)
+        .Select(d => new
+        {
+            id = d.UserId,
+            fullName = d.User.FullName,
+            email = d.User.Email,
+            clinics = d.Clinics
+                .OrderBy(c => c.Name)
+                .Select(c => new { id = c.Id, name = c.Name })
+                .ToList()
+        })
+        .ToListAsync(cancellationToken);
+
+    return Ok(doctors);
+}
+
+    [HttpPut("doctors/{id:guid}/clinics/{currentClinicId:int}/replace/{clinicId:int}")]
+    public async Task<IActionResult> ReassignClinic(
+        Guid id,
+        int currentClinicId,
+        int clinicId,
+        CancellationToken cancellationToken)
+    {
+        var doctor = await _db.Doctors
+            .Include(d => d.Clinics)
+            .FirstOrDefaultAsync(d => d.UserId == id, cancellationToken);
+
+        if (doctor is null)
+            return NotFound(new { error = "Doctor not found." });
+
+        var currentClinic = doctor.Clinics.FirstOrDefault(c => c.Id == currentClinicId);
+        if (currentClinic is null)
+            return Conflict(new { error = "The current clinic changed. Refresh and try again." });
+
+        if (currentClinicId == clinicId)
+            return NoContent();
+
+        var newClinic = await _db.Clinics.FirstOrDefaultAsync(c =>
+            c.Id == clinicId &&
+            c.IsActive &&
+            c.ApprovalStatus == ClinicApprovalStatus.Approved,
+            cancellationToken);
+
+        if (newClinic is null)
+            return NotFound(new { error = "Approved active clinic not found." });
+
+        if (doctor.Clinics.Any(c => c.Id == clinicId))
+            return Conflict(new { error = "The doctor is already assigned to this clinic." });
+
+        var oldSchedules = await _db.DoctorWorkingHours
+            .Where(w => w.DoctorId == id && w.ClinicId == currentClinicId && w.IsActive)
+            .ToListAsync(cancellationToken);
+
+        foreach (var schedule in oldSchedules)
+            schedule.IsActive = false;
+
+        doctor.Clinics.Remove(currentClinic);
+        doctor.Clinics.Add(newClinic);
+
+        try
+        {
+            await _db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return Conflict(new { error = "The assignment changed. Refresh and try again." });
+        }
+
+        return NoContent();
+    }
 }

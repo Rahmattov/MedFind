@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import DoctorCard from "../components/DoctorCard";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
@@ -123,21 +124,22 @@ export default function Home() {
   }, []);
 
   return (
-    <main className="overflow-hidden bg-[#fffefa] text-[#122d43]">
+    <main className="mb-12 overflow-hidden bg-[#fffefa] text-[#122d43]">
       {/* Hero */}
       <section className="relative border-b border-[#edf0ed]">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-4 lg:py-24">
-          <div className="relative z-10">
+        <div className="mx-auto grid max-w-7xl items-center gap-10 px-5 pt-7 pb-16 sm:px-8 sm:pb-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-4 lg:pb-24">
+         <div className="relative z-10">
             <h1 className="mt-7 max-w-3xl font-display text-5xl font-semibold leading-[1.08] tracking-[-0.045em] text-[#122d43] sm:text-6xl lg:text-7xl">
-              Найдите врача,
+              Врачи, клиники и аптеки{" "}
               <span className="mt-1 block text-[#087b78]">
-                которому доверяете.
+                в одном месте
               </span>
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-8 text-[#637587] sm:text-lg">
-              Изучайте профили специалистов, сравнивайте опыт и стоимость
-              приёма и выбирайте подходящего врача для себя и своей семьи.
+              С MedFind вы можете сравнить врачей по стажу и стоимости консультации
+              и записаться на приём онлайн. Здесь же можно посмотреть адреса клиник
+              и узнать, какие лекарства есть в каталогах аптек.
             </p>
           </div>
 
@@ -202,13 +204,47 @@ export default function Home() {
         </div>
       </section>
 
+      {/* How it works */}
+      <section className="mx-auto max-w-7xl px-5 pt-16 sm:px-8 sm:pt-20">
+        <div className="rounded-3xl bg-[#122d43] p-7 text-white sm:p-10">
+          <h2 className="font-display text-3xl font-semibold sm:text-4xl">
+            Как работает MedFind
+          </h2>
+
+          <ol className="mt-7 grid gap-6 sm:grid-cols-3">
+            {[
+              ["Выберите раздел", "Откройте каталог врачей, клиник или аптек."],
+              [
+                "Изучите профиль",
+                "Посмотрите стаж и стоимость приёма, адрес клиники или список лекарств в аптеке.",
+              ],
+              [
+                "Запишитесь на приём",
+                "Выберите свободное время в профиле врача.",
+              ],
+            ].map(([title, text]) => (
+              <li key={title} className="border-t border-white/25 pt-4">
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-2 text-sm leading-6 text-white/80">{text}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <CatalogIntro title="Найдите подходящего врача">
+        Сравните специалистов по стажу и стоимости консультации, затем откройте
+        профиль врача, чтобы выбрать время приёма.
+      </CatalogIntro>
+
       {/* Doctors */}
       <section
         id="featured-doctors"
         className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-20 sm:px-8 sm:pt-24"
       >
         <SectionTitle
-          description="Изучите профили и выберите специалиста для консультации."
+          title="Врачи"
+          description="Сравните специальности, стаж и стоимость приёма перед записью."
           link="/search"
           linkText="Все врачи"
         />
@@ -242,6 +278,10 @@ export default function Home() {
           )}
         </div>
       </section>
+      
+      <CatalogIntro title="Выберите клинику">
+        Посмотрите, где находится клиника и какие врачи там принимают.
+      </CatalogIntro>
 
       {/* Clinics */}
       <section
@@ -250,7 +290,8 @@ export default function Home() {
       >
         <div className="mx-auto max-w-7xl px-5 sm:px-8">
           <SectionTitle
-            description="Ознакомьтесь с медицинскими учреждениями и их информацией."
+            title="Клиники"
+            description="Посмотрите адреса клиник и узнайте, какие специалисты там принимают."
             link="/clinics"
             linkText="Все клиники"
           />
@@ -276,78 +317,112 @@ export default function Home() {
         </div>
       </section>
 
+
+      <CatalogIntro title="Найдите аптеку в своём городе">
+        Откройте профиль аптеки, чтобы посмотреть её адрес и список лекарств.
+      </CatalogIntro>
+
+      <PharmacySection />
+
+
+
       {/* How it works */}
-      <section className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24">
-        <div className="relative overflow-hidden rounded-[2rem] bg-[#122d43] p-7 text-white sm:p-10 lg:p-12">
-          <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full border border-white/10" />
-          <div className="pointer-events-none absolute -right-5 -top-12 h-60 w-60 rounded-full border border-white/10" />
-
-          <div className="relative grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
-            <div>
-              <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#80d9c5]">
-                ПРОСТО И УДОБНО
-              </p>
-              <h2 className="mt-4 max-w-md font-display text-3xl font-semibold leading-tight sm:text-4xl">
-                Забота о здоровье начинается с правильного выбора.
-              </h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-white/65">
-                MedFind помогает изучать информацию о врачах и клиниках,
-                чтобы вам было проще подготовиться к визиту.
-              </p>
-              <Link
-                to="/search"
-                className="mt-7 inline-flex items-center gap-3 rounded-full bg-white px-6 py-3.5 text-sm font-semibold text-[#122d43] transition hover:bg-[#e4f6ef]"
-              >
-                Найти своего врача <span>↗</span>
-              </Link>
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              {[
-                {
-                  number: "01",
-                  icon: "⌕",
-                  title: "Найдите врача",
-                  text: "Выберите специальность или воспользуйтесь поиском.",
-                },
-                {
-                  number: "02",
-                  icon: "▤",
-                  title: "Изучите профиль",
-                  text: "Сравните информацию, опыт и стоимость приёма.",
-                },
-                {
-                  number: "03",
-                  icon: "▦",
-                  title: "Выберите время",
-                  text: "Откройте профиль врача и перейдите к записи.",
-                },
-              ].map((step) => (
-                <div
-                  key={step.number}
-                  className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 transition hover:bg-white/[0.1]"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#80d9c5]/15 text-2xl text-[#80d9c5]">
-                      {step.icon}
-                    </span>
-                    <span className="text-sm font-semibold text-white/35">
-                      {step.number}
-                    </span>
-                  </div>
-                  <h3 className="mt-5 font-semibold">{step.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-white/60">
-                    {step.text}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }
+
+function PharmacySection() {
+  const [pharmacies, setPharmacies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadPharmacies() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/pharmacies`, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) {
+          throw new Error(`Pharmacy request failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const items = Array.isArray(data) ? data : data?.items ?? [];
+
+        if (!controller.signal.aborted) {
+          setPharmacies(items.slice(0, 4));
+        }
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+
+    loadPharmacies();
+    return () => controller.abort();
+  }, []);
+
+  return (
+    <section
+      id="featured-pharmacies"
+      className="mx-auto max-w-7xl scroll-mt-8 px-5 pt-20 sm:px-8 sm:pt-24"
+    >
+      <SectionTitle
+        title="Аптеки"
+        description="Посмотрите адреса аптек и список лекарств в их профилях."
+        link="/pharmacies"
+        linkText="Все аптеки"
+      />
+
+      <div className="mt-8">
+        {loading ? (
+          <LoadingGrid />
+        ) : error || pharmacies.length === 0 ? (
+          <p
+            role={error ? "alert" : undefined}
+            className="rounded-2xl border border-[#e8eeeb] bg-white p-6 text-sm text-[#637587]"
+          >
+            {error
+              ? "Не удалось загрузить аптеки."
+              : "В каталоге пока нет аптек."}
+          </p>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            {pharmacies.map((pharmacy) => (
+              <ClinicCard
+                key={pharmacy.id}
+                clinic={pharmacy}
+                to={`/pharmacies/${pharmacy.id}`}
+                fallbackName="Аптека"
+                detailsLabel="Подробнее об аптеке"
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CatalogIntro({ title, children }) {
+  return (
+    <section className="mx-auto mt-16 max-w-7xl px-5 sm:px-8">
+      <div className="flex min-h-56 flex-col justify-center border-l-4 border-[#087b78] bg-[#eaf7f3] px-6 py-10 sm:px-10 sm:py-14">
+        <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-tight text-[#122d43] sm:text-5xl">
+          {title}
+        </h2>
+        <p className="mt-4 max-w-xl leading-7 text-[#435b6d]">
+          {children}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 
 function SectionTitle({ eyebrow, title, description, link, linkText }) {
   return (
@@ -461,14 +536,19 @@ function DoctorPreview({ doctor }) {
   );
 }
 
-function ClinicCard({ clinic }) {
+function ClinicCard({
+  clinic,
+  to = `/clinics/${clinic.id}`,
+  fallbackName = "Медицинская клиника",
+  detailsLabel = "Подробнее о клинике",
+}) {
   const photoUrl = clinic.photoUrl || clinic.PhotoUrl;
   const address = clinic.address || clinic.Address;
   const city = clinic.cityName || clinic.CityName;
 
   return (
     <Link
-      to={`/clinics/${clinic.id}`}
+      to={to}
       className="group overflow-hidden rounded-[1.5rem] border border-[#e3ebe6] bg-white transition duration-300 hover:-translate-y-1 hover:shadow-[0_16px_35px_rgba(18,45,67,0.08)]"
     >
       <div className="relative h-48 overflow-hidden bg-[#dfeee8]">
@@ -495,7 +575,7 @@ function ClinicCard({ clinic }) {
 
       <div className="p-5">
         <h3 className="font-display text-lg font-semibold text-[#122d43]">
-          {clinic.name || "Медицинская клиника"}
+          {clinic.name || fallbackName}
         </h3>
 
         <p className="mt-3 flex items-start gap-2 text-sm leading-6 text-[#718092]">
@@ -510,7 +590,7 @@ function ClinicCard({ clinic }) {
         )}
 
         <p className="mt-4 border-t border-[#edf0ed] pt-4 text-sm font-semibold text-[#087b78]">
-          Подробнее о клинике →
+          {detailsLabel} →
         </p>
       </div>
     </Link>

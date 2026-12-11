@@ -16,4 +16,5 @@ public class User : IdentityUser<Guid>
     public Clinic? ManagedClinic { get; set; }
     public int? ManagedPharmacyId { get; set; }
     public Pharmacy? ManagedPharmacy { get; set; }
+    public override string? PhoneNumber { get; set; }
 }

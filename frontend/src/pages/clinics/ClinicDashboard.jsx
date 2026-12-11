@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import { apiRequest } from "../../api/client";
 
 const API = (
   import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
@@ -20,6 +21,37 @@ export default function ClinicDashboard() {
   const [doctorLoading, setDoctorLoading] = useState(true);
   const [doctorError, setDoctorError] = useState("");
   const [expandedDoctor, setExpandedDoctor] = useState(null);
+  const [services, setServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(false);
+  const [servicesError, setServicesError] = useState("");
+  const [servicesMessage, setServicesMessage] = useState("");
+  const [serviceSubmitting, setServiceSubmitting] = useState(false);
+  const [editingServiceId, setEditingServiceId] = useState(null);
+
+  const emptyServiceForm = {
+    name: "",
+    description: "",
+    price: "",
+    durationMinutes: 30,
+    isActive: true,
+  };
+
+  const [serviceForm, setServiceForm] = useState(emptyServiceForm);
+
+  const loadServices = useCallback(async () => {
+    setServicesLoading(true);
+    setServicesError("");
+
+    try {
+      const data = await apiRequest("/clinic-manager/me/services");
+      setServices(Array.isArray(data) ? data : []);
+    } catch (err) {
+      setServicesError(err.message || "Could not load services.");
+    } finally {
+      setServicesLoading(false);
+    }
+  }, []);
+
   const [reviews, setReviews] = useState({});
   const [reviewLoading, setReviewLoading] = useState(null);
   const [reviewForms, setReviewForms] = useState({});
@@ -75,25 +107,34 @@ export default function ClinicDashboard() {
     }
   }, []);
 
+  
   const loadDoctors = useCallback(async () => {
     setDoctorLoading(true);
     setDoctorError("");
 
     try {
-      const response = await fetch(
-        `${API}/doctors?page=1&pageSize=50`,
-        {
-          headers: { Accept: "application/json" },
-        }
-      );
+      let data;
 
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.error || data?.message || data?.title ||
-          "Could not load doctors."
+      if (isManager) {
+        // Only doctors assigned to this manager's clinic
+        data = await apiRequest("/clinic-manager/me/doctors");
+      } else {
+        // Public doctor list for other roles
+        const response = await fetch(
+          `${API}/doctors?page=1&pageSize=50`,
+          {
+            headers: { Accept: "application/json" },
+          }
         );
+
+        data = await response.json().catch(() => null);
+
+        if (!response.ok) {
+          throw new Error(
+            data?.error || data?.message || data?.title ||
+            "Could not load doctors."
+          );
+        }
       }
 
       setDoctors(Array.isArray(data) ? data : data?.items ?? []);
@@ -102,7 +143,8 @@ export default function ClinicDashboard() {
     } finally {
       setDoctorLoading(false);
     }
-  }, []);
+  }, [isManager]);
+
 
   useEffect(() => {
     if (authLoading) return;
@@ -120,6 +162,10 @@ export default function ClinicDashboard() {
     } else {
       setAppointmentLoading(false);
     }
+
+    if (isManager) {
+      loadServices();
+    }
   }, [
     authLoading,
     hasAccess,
@@ -127,6 +173,7 @@ export default function ClinicDashboard() {
     isAdmin,
     loadDoctors,
     loadAppointments,
+    loadServices,
   ]);
 
   async function updateAppointment(appointment, action) {
@@ -343,6 +390,106 @@ export default function ClinicDashboard() {
     }
   }
 
+  function handleServiceFormChange(event) {
+  const { name, value, type, checked } = event.target;
+
+  setServiceForm((current) => ({
+    ...current,
+    [name]: type === "checkbox" ? checked : value,
+  }));
+}
+
+function editService(service) {
+  setEditingServiceId(service.id);
+
+  setServiceForm({
+    name: service.name || "",
+    description: service.description || "",
+    price: service.price ?? "",
+    durationMinutes: service.durationMinutes ?? 30,
+    isActive: service.isActive ?? true,
+  });
+
+  setServicesMessage("");
+  setServicesError("");
+}
+
+function resetServiceForm() {
+  setEditingServiceId(null);
+  setServiceForm(emptyServiceForm);
+}
+
+async function saveService(event) {
+  event.preventDefault();
+
+  setServiceSubmitting(true);
+  setServicesError("");
+  setServicesMessage("");
+
+  try {
+    const payload = {
+      name: serviceForm.name.trim(),
+      description: serviceForm.description.trim() || null,
+      price: Number(serviceForm.price),
+      durationMinutes: Number(serviceForm.durationMinutes),
+      isActive: serviceForm.isActive,
+    };
+
+    if (editingServiceId !== null) {
+      await apiRequest(
+        `/clinic-manager/me/services/${editingServiceId}`,
+        {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        }
+      );
+
+      setServicesMessage("Service updated successfully.");
+    } else {
+      await apiRequest("/clinic-manager/me/services", {
+        method: "POST",
+        body: JSON.stringify(payload),
+      });
+
+      setServicesMessage("Service created successfully.");
+    }
+
+    resetServiceForm();
+    await loadServices();
+  } catch (err) {
+    setServicesError(err.message || "Could not save service.");
+  } finally {
+    setServiceSubmitting(false);
+  }
+}
+
+async function deleteService(service) {
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${service.name}"?`
+  );
+
+  if (!confirmed) return;
+
+  setServicesError("");
+  setServicesMessage("");
+
+  try {
+    await apiRequest(
+      `/clinic-manager/me/services/${service.id}`,
+      { method: "DELETE" }
+    );
+
+    setServicesMessage("Service deleted successfully.");
+    await loadServices();
+
+    if (editingServiceId === service.id) {
+      resetServiceForm();
+    }
+  } catch (err) {
+    setServicesError(err.message || "Could not delete service.");
+  }
+}
+
   if (authLoading) {
     return <main className="mx-auto max-w-6xl px-6 py-10">Loading...</main>;
   }
@@ -376,13 +523,249 @@ export default function ClinicDashboard() {
         ← Dashboard
       </Link>
 
+
+  {/* Clinic Services */}
+  {isManager && (
+    <section className="mt-10 border-t border-stone-200 pt-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="mt-2 text-3xl font-bold text-brand-900">
+            Clinic Services
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={loadServices}
+          disabled={servicesLoading}
+          className="rounded-xl border border-stone-300 px-4 py-2.5 text-sm font-semibold hover:bg-white disabled:opacity-50"
+        >
+          Refresh services
+        </button>
+      </div>
+
+      {servicesError && (
+        <div role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-red-700">
+          {servicesError}
+        </div>
+      )}
+
+      {servicesMessage && (
+        <div role="status" className="mt-5 rounded-xl bg-green-50 p-4 text-green-800">
+          {servicesMessage}
+        </div>
+      )}
+
+      {/* Create / Edit Form */}
+      <form
+        onSubmit={saveService}
+        className="mt-6 rounded-2xl border border-stone-200 bg-white p-6"
+      >
+        <h3 className="text-xl font-bold text-brand-900">
+          {editingServiceId !== null ? "Edit Service" : "Add New Service"}
+        </h3>
+
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="text-sm font-medium text-slate-700">
+              Service Name *
+            </label>
+            <input
+              name="name"
+              value={serviceForm.name}
+              onChange={handleServiceFormChange}
+              required
+              minLength={2}
+              maxLength={200}
+              placeholder="e.g. Cardiology Consultation"
+              className="mt-2 w-full rounded-xl border border-stone-300 p-3 outline-none focus:border-brand-700"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-slate-700">
+              Price (₸) *
+            </label>
+            <input
+              name="price"
+              type="number"
+              value={serviceForm.price}
+              onChange={handleServiceFormChange}
+              required
+              min="0"
+              max="1000000000"
+              step="0.01"
+              placeholder="15000"
+              className="mt-2 w-full rounded-xl border border-stone-300 p-3 outline-none focus:border-brand-700"
+            />
+          </div>
+
+          <div>
+            <label className="text-sm font-medium text-slate-700">
+              Duration (minutes) *
+            </label>
+            <input
+              name="durationMinutes"
+              type="number"
+              value={serviceForm.durationMinutes}
+              onChange={handleServiceFormChange}
+              required
+              min="5"
+              max="1440"
+              className="mt-2 w-full rounded-xl border border-stone-300 p-3 outline-none focus:border-brand-700"
+            />
+          </div>
+
+          <div className="flex items-center gap-3 pt-7">
+            <input
+              id="serviceActive"
+              name="isActive"
+              type="checkbox"
+              checked={serviceForm.isActive}
+              onChange={handleServiceFormChange}
+              className="h-4 w-4"
+            />
+            <label htmlFor="serviceActive" className="text-sm font-medium text-slate-700">
+              Service is active
+            </label>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label className="text-sm font-medium text-slate-700">
+            Description
+          </label>
+          <textarea
+            name="description"
+            value={serviceForm.description}
+            onChange={handleServiceFormChange}
+            maxLength={2000}
+            rows={3}
+            placeholder="Describe the service..."
+            className="mt-2 w-full rounded-xl border border-stone-300 p-3 outline-none focus:border-brand-700"
+          />
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-3">
+          <button
+            type="submit"
+            disabled={serviceSubmitting}
+            className="rounded-xl bg-brand-900 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50"
+          >
+            {serviceSubmitting
+              ? "Saving..."
+              : editingServiceId !== null
+                ? "Save Changes"
+                : "Create Service"}
+          </button>
+
+          {editingServiceId !== null && (
+            <button
+              type="button"
+              onClick={resetServiceForm}
+              className="rounded-xl border border-stone-300 px-5 py-3 text-sm font-semibold"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+
+      {/* Services List */}
+      <div className="mt-8">
+        <h3 className="text-xl font-bold text-brand-900">
+          Existing Services ({services.length})
+        </h3>
+
+        {servicesLoading ? (
+          <p className="mt-5 rounded-xl bg-white p-6">
+            Loading services...
+          </p>
+        ) : services.length === 0 ? (
+          <div className="mt-5 rounded-2xl border border-stone-200 bg-white p-8">
+            <h4 className="font-semibold text-brand-900">
+              No services added yet
+            </h4>
+            <p className="mt-2 text-sm text-slate-500">
+              Add your first clinic service using the form above.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {services.map((service) => (
+              <article
+                key={service.id}
+                className="rounded-2xl border border-stone-200 bg-white p-6 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <h4 className="text-lg font-bold text-brand-900">
+                    {service.name}
+                  </h4>
+
+                  <span
+                    className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${
+                      service.isActive
+                        ? "bg-green-100 text-green-800"
+                        : "bg-slate-100 text-slate-600"
+                    }`}
+                  >
+                    {service.isActive ? "Active" : "Inactive"}
+                  </span>
+                </div>
+
+                <p className="mt-3 text-sm text-slate-600">
+                  {service.description || "No description provided."}
+                </p>
+
+                <div className="mt-5 flex flex-wrap gap-5 border-t border-stone-100 pt-4">
+                  <div>
+                    <p className="text-xs text-slate-500">Price</p>
+                    <p className="mt-1 font-bold text-brand-900">
+                      {Number(service.price).toLocaleString()} ₸
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-slate-500">Duration</p>
+                    <p className="mt-1 font-bold text-brand-900">
+                      {service.durationMinutes} minutes
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => editService(service)}
+                    className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-semibold hover:bg-stone-50"
+                  >
+                    Edit
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => deleteService(service)}
+                    className="rounded-xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  )}
+
+
       {/* Available doctors */}
       <section className="mt-10">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="mt-1 text-sm text-slate-500">
-              Verified specialists available on MedFind.
-            </p>
+              <h2 className="mt-2 text-3xl font-bold text-brand-900">
+                  Doctors
+              </h2>
           </div>
 
           <button
@@ -677,15 +1060,9 @@ export default function ClinicDashboard() {
         <section className="mt-14 border-t border-stone-200 pt-10">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold uppercase tracking-widest text-accent">
-                Clinic Management
-              </p>
               <h2 className="mt-2 text-3xl font-bold text-brand-900">
                 Appointment Requests
               </h2>
-              <p className="mt-2 text-slate-500">
-                Review patient requests and manage appointment confirmations.
-              </p>
             </div>
 
             <button

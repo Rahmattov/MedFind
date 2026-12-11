@@ -1,5 +1,5 @@
 
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, Link } from "react-router-dom";
 import Pharmacies from "./pages/pharmacies/Pharmacies";
 import Header from "./components/Header";
 import PharmacyRegister from "./pages/pharmacies/PharmacyRegister";
@@ -102,10 +102,62 @@ export default function App() {
       </main>
 
       {!isAdminRoute && (
-        <footer className="mt-16 border-t border-stone-200 bg-white/70">
-          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 text-sm text-slate-500">
-            <span>© 2026 MedFind</span>
-            <span>Almaty, Kazakhstan</span>
+        <footer className="mt-12 border-t border-white/10 bg-[#122d43] text-slate-200">         
+          <div className="mx-auto max-w-7xl px-5 sm:px-8">
+            <div className="grid grid-cols-2 gap-x-5 gap-y-8 py-10 sm:grid-cols-[2fr_1fr_1fr] sm:gap-10 sm:py-12">
+              <div className="col-span-2 sm:col-span-1">
+                <Link
+                  to="/"
+                  className="inline-block text-2xl font-extrabold tracking-tight text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-300"
+                >
+                  Med<span className="text-teal-300">Find</span>
+                </Link>
+
+                <p className="mt-3 max-w-xs text-sm leading-6 text-slate-300">
+                  Поиск врачей, клиник и аптек. Запись на приём онлайн.
+                </p>
+              </div>
+
+              {[
+                {
+                  title: "Каталог",
+                  links: [
+                    ["/search", "Врачи"],
+                    ["/clinics", "Клиники"],
+                    ["/pharmacies", "Аптеки"],
+                  ],
+                },
+                {
+                  title: "Организациям",
+                  links: [
+                    ["/clinics/register", "Регистрация клиники"],
+                    ["/pharmacies/register", "Регистрация аптеки"],
+                  ],
+                },
+              ].map(({ title, links }) => (
+                <nav key={title} aria-label={title}>
+                  <h2 className="text-sm font-semibold text-white">{title}</h2>
+
+                  <ul className="mt-2">
+                    {links.map(([to, label]) => (
+                      <li key={to}>
+                        <Link
+                          to={to}
+                          className="inline-block py-2 text-sm text-slate-300 underline-offset-4 transition hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-300"
+                        >
+                          {label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </nav>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap justify-between gap-x-6 gap-y-2 border-t border-white/15 py-5 text-sm text-slate-300">
+              <span>© {new Date().getFullYear()} MedFind</span>
+              <span>Алматы, Казахстан</span>
+            </div>
           </div>
         </footer>
       )}

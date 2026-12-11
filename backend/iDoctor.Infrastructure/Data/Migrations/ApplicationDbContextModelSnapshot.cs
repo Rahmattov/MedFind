@@ -357,6 +357,43 @@ namespace iDoctor.Infrastructure.Data.Migrations
                     b.ToTable("clinics", (string)null);
                 });
 
+            modelBuilder.Entity("iDoctor.Domain.Entities.ClinicService", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ClinicId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
+                    b.Property<int>("DurationMinutes")
+                        .HasColumnType("integer");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("numeric");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClinicId");
+
+                    b.ToTable("ClinicServices");
+                });
+
             modelBuilder.Entity("iDoctor.Domain.Entities.Doctor", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -886,6 +923,17 @@ namespace iDoctor.Infrastructure.Data.Migrations
                     b.Navigation("City");
                 });
 
+            modelBuilder.Entity("iDoctor.Domain.Entities.ClinicService", b =>
+                {
+                    b.HasOne("iDoctor.Domain.Entities.Clinic", "Clinic")
+                        .WithMany("Services")
+                        .HasForeignKey("ClinicId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Clinic");
+                });
+
             modelBuilder.Entity("iDoctor.Domain.Entities.Doctor", b =>
                 {
                     b.HasOne("iDoctor.Domain.Entities.User", "User")
@@ -1005,6 +1053,8 @@ namespace iDoctor.Infrastructure.Data.Migrations
 
             modelBuilder.Entity("iDoctor.Domain.Entities.Clinic", b =>
                 {
+                    b.Navigation("Services");
+
                     b.Navigation("Slots");
 
                     b.Navigation("WorkingHours");

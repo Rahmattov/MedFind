@@ -6,6 +6,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using iDoctor.Api.Dtos;
+using iDoctor.Api.Extensions;
 
 namespace iDoctor.Api.Controllers;
 
@@ -287,5 +289,32 @@ public class PharmaciesController : ControllerBase
             Description = p.Description,
             PhotoUrl = p.PhotoUrl
         });
+    }
+
+    [Authorize(Roles = Roles.PharmacyManager)]
+    [HttpPut("{id:int}/photo")]
+    public async Task<IActionResult> UpdatePhoto(
+        int id, UpdateProfilePhotoRequest request)
+    {
+        var userId = User.GetUserId();
+
+        var managesPharmacy = await _db.Users.AnyAsync(u =>
+            u.Id == userId && u.IsActive && u.ManagedPharmacyId == id);
+
+        if (!managesPharmacy)
+            return Forbid();
+
+        if (!request.TryGetPhotoUrl(1000, out var photoUrl))
+            return BadRequest(new { error = "Укажите HTTP или HTTPS ссылку до 1000 символов." });
+
+        var pharmacy = await _db.Pharmacies.FindAsync(id);
+
+        if (pharmacy is null)
+            return NotFound();
+
+        pharmacy.PhotoUrl = photoUrl;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { photoUrl });
     }
 }

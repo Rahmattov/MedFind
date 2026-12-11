@@ -2,6 +2,8 @@ namespace iDoctor.Domain.Entities;
 
 public class Clinic
 {
+
+    public ICollection<ClinicService> Services { get; set; } = new List<ClinicService>();
     public int Id { get; set; }
     public string Name { get; set; } = null!;
 

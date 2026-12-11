@@ -1,5 +1,6 @@
+
 import { useEffect, useMemo, useState } from "react";
-import DoctorCard from "../components/DoctorCard";
+import DoctorPreview from "../components/DoctorPreview";
 
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
@@ -14,12 +15,12 @@ const specialtyNames = {
 };
 
 const specialtyIcons = {
-  "Все": "✚",
-  "Терапевт": "🩺",
-  "Кардиолог": "❤️",
-  "Дерматолог": "✨",
-  "Невролог": "🧠",
-  "Педиатр": "🧸",
+  "Все": "✳",
+  "Терапевт": "◉",
+  "Кардиолог": "♡",
+  "Дерматолог": "✧",
+  "Невролог": "⌘",
+  "Педиатр": "☼",
 };
 
 function normalizeDoctor(doctor) {
@@ -140,163 +141,225 @@ export default function DoctorSearch() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8f5] pb-16">
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <main className="min-h-screen overflow-hidden bg-[#f7f8f5] pb-20">
+      <section className="mx-auto w-full max-w-[1400px] px-4 pt-8 sm:px-6 lg:px-10">
 
-        {/* Hero - same style as Clinics */}
-        <div className="relative overflow-hidden rounded-[2rem] bg-[#173f35] px-6 py-10 text-white shadow-sm sm:px-10 sm:py-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10"
-          />
+        {/* Editorial Hero */}
+        <div className="relative grid min-h-[490px] items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-4 -top-12 h-52 w-52 rounded-full border border-white/10"
-          />
+          {/* Decorative background */}
+          <div className="pointer-events-none absolute -left-40 top-10 h-80 w-80 rounded-full border border-[#dce7dc]" />
+          <div className="pointer-events-none absolute -left-28 top-22 h-56 w-56 rounded-full border border-[#dce7dc]" />
 
-          <div className="relative max-w-2xl">
-            <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              Найдите своего
-              <span className="block text-emerald-200">
-                идеального врача
+          {/* Text */}
+          <div className="relative z-10 py-10 lg:py-16">
+            <h2 className="mt-8 max-w-2xl font-display text-[3.3rem] font-semibold leading-[1.04] tracking-[-0.055em] text-[#183d32] sm:text-6xl lg:text-[5.3rem]">
+              Ваше здоровье.
+              <span className="relative mt-2 block text-[#789b7e]">
+                Наш приоритет.
+                <svg
+                  viewBox="0 0 340 16"
+                  fill="none"
+                  className="mt-2 w-56 sm:w-72"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 11C89 2 216 1 337 8"
+                    stroke="#b3c9b5"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </span>
-            </h1>
+            </h2>
 
-            <p className="mt-5 max-w-xl text-sm leading-7 text-emerald-50/80 sm:text-base">
-              Изучайте профили специалистов, сравнивайте опыт и
-              стоимость консультации и выбирайте врача для себя
-              и своей семьи.
+            <p className="mt-8 max-w-md text-sm leading-8 text-[#6d7c70] sm:text-base">
+              Правильный специалист может изменить многое.
+              Откройте для себя врачей, которым можно доверить
+              самое важное — ваше здоровье.
             </p>
+
+            <div className="mt-9 flex flex-wrap items-center gap-5">
+              <a
+                href="#doctor-list"
+                className="group inline-flex items-center gap-4 rounded-full bg-[#244d3b] py-3 pl-6 pr-3 text-sm font-semibold text-white transition hover:bg-[#183d32]"
+              >
+                Найти врача
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 transition group-hover:translate-x-1">
+                  →
+                </span>
+              </a>
+
+              <div className="flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  <div className="h-9 w-9 rounded-full border-2 border-[#f7f8f5] bg-[#d8e6da]" />
+                  <div className="h-9 w-9 rounded-full border-2 border-[#f7f8f5] bg-[#b9cbbd]" />
+                  <div className="h-9 w-9 rounded-full border-2 border-[#f7f8f5] bg-[#91ae99]" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#183d32]">
+                    {doctors.length}+
+                  </p>
+                  <p className="text-[11px] text-[#89958a]">
+                    Специалистов
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Image composition */}
+          <div className="relative mx-auto w-full max-w-[570px] py-8 lg:py-12">
+            <div className="absolute right-4 top-0 h-64 w-64 rounded-full bg-[#e4ece1] sm:h-80 sm:w-80" />
+
+            <div className="absolute right-0 top-12 h-72 w-72 rounded-full border border-[#cbdacb] sm:h-96 sm:w-96" />
+
+            <div className="relative z-10 ml-auto w-[88%] overflow-hidden rounded-t-[48%] rounded-b-[2rem] bg-[#e5ede5]">
+              <img
+                src="https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=1200&q=85"
+                alt="Врач в медицинской клинике"
+                className="h-[350px] w-full object-cover object-center sm:h-[440px] lg:h-[480px]"
+              />
+            </div>
+
+            {/* Floating card */}
+            <div className="absolute bottom-3 left-0 z-20 max-w-[230px] rounded-2xl border border-white/80 bg-white/95 p-4 shadow-[0_15px_50px_rgba(24,61,50,0.12)] backdrop-blur-md sm:bottom-8 sm:left-2 sm:p-5">
+              <div className="flex items-center gap-3">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#edf4ee] text-xl text-[#54866b]">
+                  ✳
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-[#183d32]">
+                    Ваш выбор важен
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#89958a]">
+                    Найдите своего врача
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <span className="absolute bottom-0 right-2 z-20 hidden text-[10px] font-semibold uppercase tracking-[0.3em] text-[#789b7e] sm:block">
+              CARE · TRUST · HEALTH
+            </span>
           </div>
         </div>
 
-        {/* Search and count */}
-        <div className="mt-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="mt-2 text-sm text-slate-500">
-              Выберите врача, чтобы узнать подробности и записаться.
-            </p>
+        {/* Search area */}
+        <div id="doctor-list" className="relative mt-16 scroll-mt-24 lg:mt-24">
+
+          <div className="flex flex-col justify-between gap-5 border-b border-[#e1e8df] pb-7 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-[#183d32] sm:text-4xl">
+                Найдите своего специалиста
+              </h2>
+            </div>
+
+            {!loading && !error && (
+              <p className="text-sm text-[#89958a]">
+                Найдено{" "}
+                <span className="font-semibold text-[#244d3b]">
+                  {filteredDoctors.length}
+                </span>{" "}
+                из {doctors.length}
+              </p>
+            )}
           </div>
 
-          {!loading && !error && (
-            <p className="text-sm text-slate-500">
-              Найдено врачей:{" "}
-              <span className="font-semibold text-[#245541]">
-                {filteredDoctors.length}
-              </span>
-            </p>
-          )}
-        </div>
-
-        {/* Search input */}
-        <div className="mt-6">
-          <label htmlFor="doctor-search" className="sr-only">
-            Поиск врачей
-          </label>
-
-          <div className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm transition focus-within:border-[#54806d] focus-within:ring-4 focus-within:ring-emerald-900/5 sm:max-w-xl">
+          {/* Search bar */}
+          <div className="mt-7 flex max-w-3xl items-center gap-4 rounded-2xl border border-[#e2e9e1] bg-white p-2 pl-5 shadow-[0_8px_30px_rgba(24,61,50,0.035)] transition focus-within:border-[#9bb8a0] focus-within:shadow-[0_8px_30px_rgba(24,61,50,0.08)]">
             <svg
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth="1.8"
-              className="h-5 w-5 shrink-0 text-slate-400"
-              aria-hidden="true"
+              strokeWidth="1.7"
+              className="h-5 w-5 shrink-0 text-[#789b7e]"
             >
               <circle cx="11" cy="11" r="7" />
               <path d="m16 16 4 4" />
             </svg>
 
             <input
-              id="doctor-search"
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Имя, специальность или клиника..."
-              className="min-w-0 flex-1 bg-transparent py-4 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+              placeholder="Какого врача вы ищете?"
+              className="min-w-0 flex-1 bg-transparent py-3 text-sm text-[#183d32] outline-none placeholder:text-[#a6b0a6]"
             />
 
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch("")}
-                className="rounded-lg px-2 py-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-xl px-3 py-2 text-xs font-semibold text-[#789b7e] transition hover:bg-[#edf4ee]"
               >
                 Очистить
               </button>
             )}
           </div>
-        </div>
 
-        {/* Round specialty filters */}
-        {!loading && !error && doctors.length > 0 && (
-          <div className="mt-9">
-            <h3 className="text-sm font-semibold text-[#183d32]">
-              Специальности
-            </h3>
+          {/* Specialty filters */}
+          {!loading && !error && doctors.length > 0 && (
+            <div className="mt-9">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#89958a]">
+                  Специализация
+                </p>
 
-            <div className="mt-5 flex gap-5 overflow-x-auto pb-4">
-              {specialties.map((item) => {
-                const selected = specialty === item;
-                const icon = specialtyIcons[item] || "⚕";
-
-                return (
+                {(search || specialty !== "Все") && (
                   <button
-                    key={item}
                     type="button"
-                    onClick={() => setSpecialty(item)}
-                    aria-pressed={selected}
-                    className="group flex min-w-[76px] shrink-0 flex-col items-center gap-2"
+                    onClick={resetFilters}
+                    className="text-xs font-medium text-[#789b7e] hover:text-[#183d32]"
                   >
-                    <span
-                      className={`flex h-[68px] w-[68px] items-center justify-center rounded-full border text-2xl transition duration-200 group-hover:-translate-y-1 ${
-                        selected
-                          ? "border-[#245541] bg-[#245541] text-white shadow-lg shadow-emerald-900/15"
-                          : "border-[#dce7dd] bg-white text-[#245541] group-hover:border-[#9dbba4] group-hover:bg-[#edf4ee]"
-                      }`}
-                    >
-                      {icon}
-                    </span>
-
-                    <span
-                      className={`max-w-[90px] text-center text-xs font-semibold ${
-                        selected
-                          ? "text-[#245541]"
-                          : "text-slate-500 group-hover:text-[#245541]"
-                      }`}
-                    >
-                      {item}
-                    </span>
+                    Сбросить всё ↗
                   </button>
-                );
-              })}
+                )}
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-2">
+                {specialties.map((item) => {
+                  const selected = specialty === item;
+
+                  return (
+                    <button
+                      key={item}
+                      type="button"
+                      onClick={() => setSpecialty(item)}
+                      aria-pressed={selected}
+                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm transition duration-200 ${
+                        selected
+                          ? "border-[#244d3b] bg-[#244d3b] text-white"
+                          : "border-[#e1e8df] bg-transparent text-[#68776b] hover:border-[#9bb8a0] hover:bg-white"
+                      }`}
+                    >
+                      <span className="text-base">
+                        {specialtyIcons[item] || "✳"}
+                      </span>
+                      {item}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Loading */}
         {loading && (
-          <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((item) => (
               <div
                 key={item}
-                className="animate-pulse rounded-3xl border border-slate-200/80 bg-white p-6"
+                className="animate-pulse overflow-hidden rounded-3xl bg-white"
               >
-                <div className="flex gap-4">
-                  <div className="h-20 w-20 rounded-2xl bg-slate-200" />
-                  <div className="flex-1 space-y-3 pt-2">
-                    <div className="h-3 w-20 rounded bg-slate-200" />
-                    <div className="h-5 w-4/5 rounded bg-slate-200" />
-                    <div className="h-3 w-2/3 rounded bg-slate-100" />
-                  </div>
+                <div className="h-56 bg-[#e6ede5]" />
+                <div className="space-y-4 p-5">
+                  <div className="h-3 w-24 rounded bg-slate-200" />
+                  <div className="h-5 w-3/4 rounded bg-slate-200" />
+                  <div className="h-3 w-1/2 rounded bg-slate-100" />
+                  <div className="h-16 rounded-xl bg-slate-100" />
                 </div>
-                <div className="mt-7 grid grid-cols-2 gap-3">
-                  <div className="h-16 rounded-2xl bg-slate-100" />
-                  <div className="h-16 rounded-2xl bg-slate-100" />
-                </div>
-                <div className="mt-6 h-10 rounded-xl bg-slate-100" />
-                <div className="mt-5 h-11 rounded-xl bg-slate-200" />
               </div>
             ))}
           </div>
@@ -306,58 +369,50 @@ export default function DoctorSearch() {
         {!loading && error && (
           <div
             role="alert"
-            className="mt-8 rounded-2xl border border-red-200 bg-white p-6 sm:p-8"
+            className="mt-10 rounded-3xl border border-[#eadbd6] bg-white p-8 text-center"
           >
-            <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-xl text-red-600">
-                !
-              </span>
+            <div className="text-3xl text-[#a56d5b]">!</div>
 
-              <div>
-                <h3 className="font-semibold text-slate-900">
-                  Не удалось загрузить врачей
-                </h3>
+            <h3 className="mt-4 text-lg font-semibold text-[#183d32]">
+              Не удалось загрузить врачей
+            </h3>
 
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  {error}
-                </p>
+            <p className="mt-2 text-sm text-[#89958a]">{error}</p>
 
-                <button
-                  type="button"
-                  onClick={() => setRetry((value) => value + 1)}
-                  className="mt-4 rounded-xl bg-[#245541] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#173f35]"
-                >
-                  Попробовать снова
-                </button>
-              </div>
-            </div>
+            <button
+              type="button"
+              onClick={() => setRetry((value) => value + 1)}
+              className="mt-6 rounded-full bg-[#244d3b] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#183d32]"
+            >
+              Попробовать снова
+            </button>
           </div>
         )}
 
         {/* Empty */}
         {!loading && !error && filteredDoctors.length === 0 && (
-          <div className="mt-8 rounded-3xl border border-slate-200 bg-white px-6 py-16 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#edf4ee] text-3xl text-[#245541]">
-              ⚕
+          <div className="mt-10 py-20 text-center">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#e8efe7] text-3xl text-[#789b7e]">
+              ✳
             </div>
 
-            <h3 className="mt-5 text-xl font-semibold text-[#183d32]">
+            <h3 className="mt-6 font-display text-2xl font-semibold text-[#183d32]">
               {doctors.length === 0
                 ? "Пока нет врачей"
-                : "Врачи не найдены"}
+                : "Ничего не найдено"}
             </h3>
 
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-[#89958a]">
               {doctors.length === 0
                 ? "Когда специалисты появятся в системе, они будут отображаться здесь."
-                : "Попробуйте изменить поисковый запрос или выбрать другую специальность."}
+                : "Попробуйте изменить запрос или выбрать другую специальность."}
             </p>
 
             {(search || specialty !== "Все") && (
               <button
                 type="button"
                 onClick={resetFilters}
-                className="mt-5 rounded-xl bg-[#245541] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#173f35]"
+                className="mt-6 rounded-full border border-[#cbdacb] px-6 py-3 text-sm font-semibold text-[#244d3b] transition hover:bg-white"
               >
                 Показать всех врачей
               </button>
@@ -365,18 +420,26 @@ export default function DoctorSearch() {
           </div>
         )}
 
-        {/* Doctor cards */}
+        {/* Doctors */}
         {!loading && !error && filteredDoctors.length > 0 && (
-          <div className="mt-8 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredDoctors.map((doctor) => (
-              <DoctorCard key={doctor.id} doctor={doctor} />
-            ))}
-          </div>
+          <>
+            <div className="mt-10 grid items-stretch gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {filteredDoctors.map((doctor) => (
+                <DoctorPreview key={doctor.id} doctor={doctor} />
+              ))}
+            </div>
+          </>
         )}
 
-        <p className="mt-10 text-center text-xs leading-5 text-slate-400">
-          MedFind · Найдите специалиста для заботы о здоровье
-        </p>
+        {/* Footer note */}
+        <div className="mt-20 flex flex-col items-center justify-between gap-3 border-t border-[#e1e8df] pt-7 sm:flex-row">
+          <p className="text-xs tracking-wide text-[#9aa59a]">
+            MEDFIND © Medical care, made simpler.
+          </p>
+          <p className="text-xs text-[#9aa59a]">
+            CARE · TRUST · HEALTH
+          </p>
+        </div>
       </section>
     </main>
   );

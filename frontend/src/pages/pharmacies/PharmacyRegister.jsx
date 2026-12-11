@@ -111,10 +111,10 @@ export default function PharmacyRegister() {
   return (
     <section className="mx-auto max-w-4xl px-6 py-12">
       <Link
-        to="/pharmacies"
+        to="../register"
         className="text-sm font-semibold text-brand-700 hover:underline"
       >
-        ← Вернуться к аптекам
+        ← Вернуться назад
       </Link>
 
       <div className="mt-6 rounded-3xl border border-stone-200 bg-white p-6 shadow-soft sm:p-10">

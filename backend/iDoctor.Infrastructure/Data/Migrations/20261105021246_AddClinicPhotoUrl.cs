@@ -9,12 +9,11 @@ namespace iDoctor.Infrastructure.Data.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "PhotoUrl",
-                table: "clinics",
-                type: "character varying(1000)",
-                maxLength: 1000,
-                nullable: true);
+            migrationBuilder.Sql(
+                """
+                ALTER TABLE clinics
+                ADD COLUMN IF NOT EXISTS "PhotoUrl" character varying(1000);
+                """);
         }
 
         protected override void Down(MigrationBuilder migrationBuilder)

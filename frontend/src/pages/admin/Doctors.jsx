@@ -1,20 +1,82 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { useOutletContext } from "react-router-dom";
 
 const API = (
-  import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
+  import.meta.env.VITE_API_BASE_URL ||
+  "https://medfind-0woa.onrender.com/api"
 ).replace(/\/$/, "");
+
+const fieldClass =
+  "w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100";
+
+function getDoctorId(doctor) {
+  return doctor.id ?? doctor.doctorId;
+}
+
+function getInitials(name = "") {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "DR"
+  );
+}
+
+function StatusBadge({ verified }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+        verified
+          ? "bg-emerald-50 text-emerald-700"
+          : "bg-amber-50 text-amber-700"
+      }`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${
+          verified ? "bg-emerald-500" : "bg-amber-500"
+        }`}
+      />
+      {verified ? "Verified" : "Pending"}
+    </span>
+  );
+}
+
+function DetailItem({ label, value }) {
+  return (
+    <div className="border-b border-slate-100 py-3 last:border-0">
+      <p className="mb-1 text-xs font-medium uppercase tracking-wide text-slate-400">
+        {label}
+      </p>
+      <p className="break-words text-sm font-medium text-slate-800">
+        {value ?? "—"}
+      </p>
+    </div>
+  );
+}
 
 export default function Doctors() {
   const { token } = useOutletContext();
 
   const [doctors, setDoctors] = useState([]);
   const [search, setSearch] = useState("");
+  const [appliedSearch, setAppliedSearch] = useState("");
   const [verifiedFilter, setVerifiedFilter] = useState("all");
+
+  const [selectedId, setSelectedId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [reload, setReload] = useState(0);
+
+  const selectedDoctor =
+    doctors.find((doctor) => getDoctorId(doctor) === selectedId) ??
+    null;
 
   const request = useCallback(
     async (path, options = {}) => {
@@ -22,7 +84,9 @@ export default function Doctors() {
         ...options,
         headers: {
           Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
+          ...(options.body
+            ? { "Content-Type": "application/json" }
+            : {}),
           ...options.headers,
         },
       });
@@ -31,55 +95,80 @@ export default function Doctors() {
 
       if (!response.ok) {
         throw new Error(
-          data?.message || data?.title || "Request failed",
+          data?.error ||
+            data?.message ||
+            data?.title ||
+            `Request failed (${response.status})`
         );
       }
 
       return data;
     },
-    [token],
+    [token]
   );
 
-  const loadDoctors = useCallback(async () => {
+  useEffect(() => {
+    const controller = new AbortController();
+    const params = new URLSearchParams();
+
+    if (appliedSearch) {
+      params.set("q", appliedSearch);
+    }
+
+    if (verifiedFilter !== "all") {
+      params.set("verified", verifiedFilter);
+    }
+
+    const query = params.toString();
+
     setLoading(true);
     setError("");
 
-    try {
-      const params = new URLSearchParams();
+    request(`/admin/doctors${query ? `?${query}` : ""}`, {
+      signal: controller.signal,
+    })
+      .then((data) => {
+        if (controller.signal.aborted) return;
 
-      if (verifiedFilter !== "all") {
-        params.set("verified", verifiedFilter);
-      }
+        const list = Array.isArray(data)
+          ? data
+          : data?.items ?? [];
 
-      if (search.trim()) {
-        params.set("q", search.trim());
-      }
+        setDoctors(list);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) {
+          setError(err.message || "Failed to load doctors.");
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      });
 
-      const query = params.toString();
-      const data = await request(
-        `/admin/doctors${query ? `?${query}` : ""}`,
-      );
+    return () => controller.abort();
+  }, [request, appliedSearch, verifiedFilter, reload]);
 
-      setDoctors(
-        Array.isArray(data) ? data : data?.items || [],
-      );
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [request, verifiedFilter, search]);
+  function handleSearch(event) {
+    event.preventDefault();
+    setAppliedSearch(search.trim());
+    setReload((value) => value + 1);
+  }
 
-  useEffect(() => {
-    loadDoctors();
-  }, [loadDoctors]);
-
-  function getId(doctor) {
-    return doctor.id ?? doctor.doctorId;
+  function handleReset() {
+    setSearch("");
+    setAppliedSearch("");
+    setVerifiedFilter("all");
+    setSelectedId(null);
+    setReload((value) => value + 1);
   }
 
   async function toggleVerification(doctor) {
-    const id = getId(doctor);
+    const id = getDoctorId(doctor);
+
+    if (id == null || busyId !== null) return;
+
     const isVerified = !doctor.isVerified;
 
     setBusyId(id);
@@ -92,430 +181,369 @@ export default function Doctors() {
         body: JSON.stringify({ isVerified }),
       });
 
-      setNotice(
-        isVerified
-          ? "Врач успешно подтверждён."
-          : "Подтверждение врача отменено.",
+      // Update the list and details immediately.
+      setDoctors((previous) =>
+        previous.map((item) =>
+          getDoctorId(item) === id
+            ? { ...item, isVerified }
+            : item
+        )
       );
 
-      await loadDoctors();
+      setNotice(
+        isVerified
+          ? "Doctor verified successfully."
+          : "Doctor verification revoked."
+      );
+
+      // Synchronize with the backend.
+      setReload((value) => value + 1);
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Failed to update verification.");
     } finally {
       setBusyId(null);
     }
   }
 
-  const verifiedCount = doctors.filter(
-    (doctor) => doctor.isVerified,
-  ).length;
-
-  const pendingCount = doctors.length - verifiedCount;
-
   return (
-    <main className="min-h-screen bg-[#f7f8f5]">
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        {/* Page heading */}
-        <div className="relative overflow-hidden rounded-[2rem] bg-[#173f35] px-6 py-10 text-white shadow-sm sm:px-10 sm:py-14">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border border-white/10"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-4 -top-12 h-52 w-52 rounded-full border border-white/10"
-          />
-
-          <div className="relative max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-200">
-              MedFind Medical Network
-            </p>
-
-            <h1 className="mt-6 font-display text-4xl font-semibold tracking-tight sm:text-5xl lg:text-6xl">
-              Найдите своего
-              <span className="block text-emerald-200">
-                медицинского специалиста
-              </span>
-            </h1>
-
-            <p className="mt-5 max-w-xl text-sm leading-7 text-emerald-50/80 sm:text-base">
-              Изучайте профили врачей, проверяйте их специализацию
-              и находите специалистов для заботы о вашем здоровье.
-            </p>
-          </div>
+    <div className="min-w-0 space-y-6">
+      {/* Page heading */}
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
+            Doctors Management
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            View registered doctors, manage profiles and verification.
+          </p>
         </div>
 
-        {/* Statistics */}
-        <div className="mt-8 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Всего найдено врачей</p>
-            <p className="mt-2 text-3xl font-semibold text-[#183d32]">
-              {loading ? "—" : doctors.length}
-            </p>
-          </div>
+        <button
+          type="button"
+          onClick={() => setReload((value) => value + 1)}
+          disabled={loading}
+          className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+        >
+          Refresh
+        </button>
+      </div>
 
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Подтверждённые</p>
-            <p className="mt-2 text-3xl font-semibold text-emerald-700">
-              {loading ? "—" : verifiedCount}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm">
-            <p className="text-sm text-slate-500">Ожидают проверки</p>
-            <p className="mt-2 text-3xl font-semibold text-amber-600">
-              {loading ? "—" : pendingCount}
-            </p>
-          </div>
-        </div>
-
-        {/* Search heading */}
-        <div className="mt-10 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-[#183d32]">
-              Наши врачи
-            </h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Выберите специалиста, чтобы ознакомиться с его статусом.
-            </p>
-          </div>
-
-          {!loading && !error && (
-            <p className="text-sm text-slate-500">
-              Найдено врачей:{" "}
-              <span className="font-semibold text-[#245541]">
-                {doctors.length}
-              </span>
-            </p>
-          )}
-        </div>
-
-        {/* Search and filters */}
-        <div className="mt-6 flex flex-col gap-3 lg:flex-row">
-          <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 shadow-sm transition focus-within:border-[#54806d] focus-within:ring-4 focus-within:ring-emerald-900/5">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              className="h-5 w-5 shrink-0 text-slate-400"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="7" />
-              <path d="m16 16 4 4" />
-            </svg>
-
+      {/* Search and filters */}
+      <form
+        onSubmit={handleSearch}
+        className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
+      >
+        <div className="flex flex-col gap-3 lg:flex-row">
+          <div className="min-w-0 flex-1">
             <input
               type="search"
+              aria-label="Search doctors"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") loadDoctors();
-              }}
-              placeholder="Имя врача или email..."
-              className="min-w-0 flex-1 bg-transparent py-4 text-sm text-slate-800 outline-none placeholder:text-slate-400"
+              placeholder="Search by name or email..."
+              className={fieldClass}
             />
-
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch("")}
-                className="rounded-lg px-2 py-1 text-sm text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
-              >
-                Очистить
-              </button>
-            )}
           </div>
 
           <select
+            aria-label="Verification status"
             value={verifiedFilter}
-            onChange={(event) => setVerifiedFilter(event.target.value)}
-            className="rounded-2xl border border-slate-200 bg-white px-4 py-4 text-sm text-slate-700 outline-none transition focus:border-[#54806d] focus:ring-4 focus:ring-emerald-900/5"
+            onChange={(event) =>
+              setVerifiedFilter(event.target.value)
+            }
+            className={`${fieldClass} lg:w-52`}
           >
-            <option value="all">Все врачи</option>
-            <option value="true">Подтверждённые</option>
-            <option value="false">Ожидают проверки</option>
+            <option value="all">All statuses</option>
+            <option value="true">Verified</option>
+            <option value="false">Pending</option>
           </select>
 
           <button
-            type="button"
-            onClick={loadDoctors}
-            disabled={loading}
-            className="rounded-2xl bg-[#245541] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#173f35] disabled:cursor-not-allowed disabled:opacity-60"
+            type="submit"
+            className="rounded-xl bg-teal-700 px-6 py-3 text-sm font-semibold text-white transition hover:bg-teal-800"
           >
-            {loading ? "Загрузка..." : "Найти врачей"}
+            Search
+          </button>
+
+          <button
+            type="button"
+            onClick={handleReset}
+            className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+          >
+            Reset
           </button>
         </div>
+      </form>
 
-        {/* Notifications */}
-        {notice && (
-          <div
-            role="status"
-            className="mt-6 rounded-2xl border border-emerald-200 bg-white p-4 text-sm text-emerald-700"
-          >
-            {notice}
+      {/* Notifications */}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700"
+        >
+          {error}
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-700"
+        >
+          {notice}
+        </div>
+      )}
+
+      {/* Main content */}
+      <div
+        className={`grid min-w-0 gap-5 ${
+          selectedDoctor ? "xl:grid-cols-[minmax(0,1fr)_360px]" : ""
+        }`}
+      >
+        {/* Doctors table */}
+        <div className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[650px] text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-5 py-4 font-semibold">
+                    Doctor
+                  </th>
+                  <th className="px-5 py-4 font-semibold">
+                    Contact
+                  </th>
+                  <th className="px-5 py-4 font-semibold">
+                    Status
+                  </th>
+                  <th className="px-5 py-4 text-right font-semibold">
+                    Action
+                  </th>
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-slate-100">
+                {loading || error || doctors.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      className="px-5 py-12 text-center text-sm text-slate-500"
+                    >
+                      {loading
+                        ? "Loading doctors..."
+                        : error
+                          ? "Unable to display doctors."
+                          : "No doctors found."}
+                    </td>
+                  </tr>
+                ) : (
+                  doctors.map((doctor, index) => {
+                    const id = getDoctorId(doctor);
+                    const selected = selectedId === id;
+
+                    return (
+                      <tr
+                        key={id ?? index}
+                        className={`transition ${
+                          selected
+                            ? "bg-teal-50"
+                            : "hover:bg-slate-50"
+                        }`}
+                      >
+                        <td className="px-5 py-4">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedId(id)}
+                            disabled={id == null}
+                            className="flex items-center gap-3 text-left disabled:cursor-not-allowed"
+                          >
+                            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-teal-100 text-sm font-bold text-teal-700">
+                              {getInitials(doctor.fullName)}
+                            </div>
+
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900">
+                                {doctor.fullName || "Unnamed"}
+                              </p>
+                              <p className="mt-0.5 text-xs text-slate-400">
+                                View details
+                              </p>
+                            </div>
+                          </button>
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <p className="break-all text-slate-700">
+                            {doctor.email || "—"}
+                          </p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            {doctor.phoneNumber ||
+                              doctor.phone ||
+                              "—"}
+                          </p>
+                        </td>
+
+                        <td className="px-5 py-4">
+                          <StatusBadge
+                            verified={doctor.isVerified}
+                          />
+                        </td>
+
+                        <td className="px-5 py-4 text-right">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedId(id)}
+                            disabled={id == null}
+                            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-teal-700 transition hover:bg-teal-50 disabled:opacity-50"
+                          >
+                            View details
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
           </div>
-        )}
+        </div>
 
-        {/* Error */}
-        {!loading && error && (
-          <div
-            role="alert"
-            className="mt-8 rounded-2xl border border-red-200 bg-white p-6 sm:p-8"
-          >
-            <div className="flex items-start gap-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-50 text-xl text-red-600">
-                !
-              </span>
+        {/* Doctor details panel */}
+        {selectedDoctor && (
+          <aside className="min-w-0 self-start overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+              <h2 className="text-base font-bold text-slate-900">
+                Doctor Details
+              </h2>
 
-              <div>
-                <h3 className="font-semibold text-slate-900">
-                  Не удалось загрузить врачей
+              <button
+                type="button"
+                onClick={() => setSelectedId(null)}
+                aria-label="Close doctor details"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-5">
+              {/* Profile header */}
+              <div className="flex flex-col items-center border-b border-slate-100 pb-6 text-center">
+                <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-teal-100 text-2xl font-bold text-teal-700">
+                  {getInitials(selectedDoctor.fullName)}
+                </div>
+
+                <h3 className="mt-4 text-lg font-bold text-slate-900">
+                  {selectedDoctor.fullName || "Unnamed"}
                 </h3>
 
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  {error}
+                <p className="mt-1 text-sm text-slate-500">
+                  Registered Doctor
+                </p>
+
+                <div className="mt-3">
+                  <StatusBadge
+                    verified={selectedDoctor.isVerified}
+                  />
+                </div>
+              </div>
+
+              {/* Doctor information */}
+              <div className="mt-3">
+                <DetailItem
+                  label="Full Name"
+                  value={selectedDoctor.fullName}
+                />
+
+                <DetailItem
+                  label="Email Address"
+                  value={selectedDoctor.email}
+                />
+
+                <DetailItem
+                  label="Phone Number"
+                  value={
+                    selectedDoctor.phoneNumber ||
+                    selectedDoctor.phone
+                  }
+                />
+
+                <DetailItem
+                  label="Verification"
+                  value={
+                    selectedDoctor.isVerified
+                      ? "Verified"
+                      : "Pending verification"
+                  }
+                />
+
+                {selectedDoctor.createdAt && (
+                  <DetailItem
+                    label="Registration Date"
+                    value={
+                      Number.isNaN(
+                        new Date(
+                          selectedDoctor.createdAt
+                        ).getTime()
+                      )
+                        ? "—"
+                        : new Date(
+                            selectedDoctor.createdAt
+                          ).toLocaleDateString()
+                    }
+                  />
+                )}
+
+                {selectedDoctor.specialization && (
+                  <DetailItem
+                    label="Specialization"
+                    value={selectedDoctor.specialization}
+                  />
+                )}
+
+                {selectedDoctor.experienceYears != null && (
+                  <DetailItem
+                    label="Experience"
+                    value={`${selectedDoctor.experienceYears} years`}
+                  />
+                )}
+              </div>
+
+              {/* Verification actions */}
+              <div className="mt-6 border-t border-slate-100 pt-5">
+                <p className="mb-3 text-xs font-medium uppercase tracking-wide text-slate-400">
+                  Account Actions
                 </p>
 
                 <button
                   type="button"
-                  onClick={loadDoctors}
-                  className="mt-4 rounded-xl bg-[#245541] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#173f35]"
+                  disabled={busyId !== null}
+                  onClick={() =>
+                    toggleVerification(selectedDoctor)
+                  }
+                  className={`w-full rounded-xl px-4 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
+                    selectedDoctor.isVerified
+                      ? "bg-red-600 hover:bg-red-700"
+                      : "bg-teal-700 hover:bg-teal-800"
+                  }`}
                 >
-                  Попробовать снова
+                  {busyId === getDoctorId(selectedDoctor)
+                    ? "Saving..."
+                    : selectedDoctor.isVerified
+                      ? "Revoke Verification"
+                      : "Verify Doctor"}
                 </button>
+
+                <p className="mt-3 text-center text-xs leading-5 text-slate-400">
+                  {selectedDoctor.isVerified
+                    ? "This doctor is currently verified."
+                    : "Verify this doctor after reviewing their information."}
+                </p>
               </div>
             </div>
-          </div>
+          </aside>
         )}
-
-        {/* Loading */}
-        {loading && (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3, 4, 5, 6].map((item) => (
-              <div
-                key={item}
-                className="rounded-3xl border border-slate-200/80 bg-white p-6"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="h-14 w-14 animate-pulse rounded-2xl bg-slate-200" />
-                  <div className="flex-1 space-y-2">
-                    <div className="h-4 w-3/4 animate-pulse rounded bg-slate-200" />
-                    <div className="h-3 w-1/2 animate-pulse rounded bg-slate-100" />
-                  </div>
-                </div>
-                <div className="mt-6 h-4 w-full animate-pulse rounded bg-slate-100" />
-                <div className="mt-3 h-4 w-2/3 animate-pulse rounded bg-slate-100" />
-                <div className="mt-6 h-11 animate-pulse rounded-xl bg-slate-100" />
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Empty state */}
-        {!loading && !error && doctors.length === 0 && (
-          <div className="mt-8 rounded-3xl border border-slate-200 bg-white px-6 py-16 text-center">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#edf4ee] text-[#245541]">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                className="h-8 w-8"
-                aria-hidden="true"
-              >
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z" />
-              </svg>
-            </div>
-
-            <h3 className="mt-5 text-xl font-semibold text-[#183d32]">
-              Врачи не найдены
-            </h3>
-
-            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
-              Попробуйте изменить поисковый запрос или выбрать другой фильтр.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSearch("");
-                setVerifiedFilter("all");
-              }}
-              className="mt-5 rounded-xl bg-[#245541] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#173f35]"
-            >
-              Показать всех врачей
-            </button>
-          </div>
-        )}
-
-        {/* Doctor cards */}
-        {!loading && !error && doctors.length > 0 && (
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {doctors.map((doctor) => {
-              const id = getId(doctor);
-
-              return (
-                <article
-                  key={id}
-                  className="group flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition duration-300 hover:-translate-y-1 hover:border-emerald-900/20 hover:shadow-[0_18px_40px_rgba(15,23,42,0.09)]"
-                >
-                  {/* Doctor card header */}
-                  <div className="relative flex h-36 items-center justify-center overflow-hidden bg-[#edf4ee]">
-                    <div
-                      aria-hidden="true"
-                      className="absolute -right-10 -top-16 h-48 w-48 rounded-full border border-[#245541]/10"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="absolute -left-12 -bottom-24 h-48 w-48 rounded-full border border-[#245541]/10"
-                    />
-
-                    {(doctor.photoUrl || doctor.PhotoUrl) ? (
-                      <img
-                        src={doctor.photoUrl || doctor.PhotoUrl}
-                        alt={doctor.fullName || "Врач"}
-                        className="relative h-24 w-24 rounded-2xl border-4 border-white object-cover shadow-md"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="relative flex h-24 w-24 items-center justify-center rounded-2xl border-4 border-white bg-[#245541] text-3xl font-semibold text-white shadow-md">
-                        {doctor.fullName?.charAt(0)?.toUpperCase() || "D"}
-                      </div>
-                    )}
-
-                    <span
-                      className={`absolute right-4 top-4 rounded-full px-3 py-1.5 text-xs font-semibold ${
-                        doctor.isVerified
-                          ? "bg-white text-emerald-800"
-                          : "bg-white text-amber-700"
-                      }`}
-                    >
-                      {doctor.isVerified ? "✓ Подтверждён" : "Ожидает проверки"}
-                    </span>
-                  </div>
-
-                  {/* Doctor information */}
-                  <div className="flex flex-1 flex-col p-5 sm:p-6">
-                    <h3 className="text-xl font-semibold tracking-tight text-[#183d32] transition group-hover:text-[#38785b]">
-                      {doctor.fullName || "Имя не указано"}
-                    </h3>
-
-                    <p className="mt-1 text-sm text-slate-500">
-                      {doctor.specialtyName ||
-                        doctor.specialization ||
-                        doctor.specialty ||
-                        "Специализация не указана"}
-                    </p>
-
-                    <div className="mt-5 space-y-3">
-                      <div className="flex items-start gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#edf4ee] text-[#245541]">
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          >
-                            <rect x="3" y="5" width="18" height="14" rx="2" />
-                            <path d="m3 7 9 6 9-6" />
-                          </svg>
-                        </span>
-
-                        <div className="min-w-0 pt-1">
-                          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                            Email
-                          </p>
-                          <p className="mt-1 break-all text-sm text-slate-700">
-                            {doctor.email || "Не указан"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#edf4ee] text-[#245541]">
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          >
-                            <path d="M5 3h4l2 5-3 2a15 15 0 0 0 6 6l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2Z" />
-                          </svg>
-                        </span>
-
-                        <div className="min-w-0 pt-1">
-                          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                            Телефон
-                          </p>
-                          <p className="mt-1 text-sm text-slate-700">
-                            {doctor.phoneNumber || "Не указан"}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-start gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#edf4ee] text-[#245541]">
-                          <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.7"
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          >
-                            <path d="M12 3v18M3 12h18" />
-                            <circle cx="12" cy="12" r="9" />
-                          </svg>
-                        </span>
-
-                        <div className="min-w-0 pt-1">
-                          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-                            Опыт работы
-                          </p>
-                          <p className="mt-1 text-sm text-slate-700">
-                            {doctor.experienceYears != null
-                              ? `${doctor.experienceYears} лет`
-                              : "Не указан"}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Verification action */}
-                    <div className="mt-auto border-t border-slate-100 pt-5">
-                      <button
-                        type="button"
-                        disabled={busyId === id}
-                        onClick={() => toggleVerification(doctor)}
-                        className={`w-full rounded-xl px-5 py-3.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                          doctor.isVerified
-                            ? "border border-red-200 bg-white text-red-600 hover:bg-red-50"
-                            : "bg-[#245541] text-white hover:bg-[#173f35]"
-                        }`}
-                      >
-                        {busyId === id
-                          ? "Сохранение..."
-                          : doctor.isVerified
-                            ? "Снять подтверждение"
-                            : "Подтвердить врача"}
-                      </button>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        <p className="mt-10 text-center text-xs leading-5 text-slate-400">
-          MedFind · Медицинские специалисты
-        </p>
-      </section>
-    </main>
+      </div>
+    </div>
   );
 }

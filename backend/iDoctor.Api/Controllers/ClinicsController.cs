@@ -222,17 +222,63 @@ public class ClinicsController : ControllerBase
         return NoContent();
     }
 
+    [Authorize(Roles = Roles.ClinicManager)]
+    [HttpPut("{id:int}/photo")]
+    public async Task<IActionResult> UpdatePhoto(
+        int id, [FromBody] UpdateProfilePhotoRequest request)
+    {
+        var userId = User.GetUserId();
+
+        var managesClinic = await _db.Users.AnyAsync(u =>
+            u.Id == userId &&
+            u.IsActive &&
+            u.ManagedClinicId == id);
+
+        if (!managesClinic)
+            return Forbid();
+
+        if (!request.TryGetPhotoUrl(1000, out var photoUrl))
+        {
+            return BadRequest(new
+            {
+                error = "Укажите HTTP или HTTPS ссылку до 1000 символов."
+            });
+        }
+
+        var clinic = await _db.Clinics.FindAsync(id);
+
+        if (clinic is null)
+            return NotFound();
+
+        clinic.PhotoUrl = photoUrl;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { photoUrl });
+    }
+
     private static IQueryable<ClinicDto> Project(
-        IQueryable<Clinic> query) =>
-        query.Select(c => new ClinicDto(
-            c.Id,
-            c.Name,
-            c.CityId,
-            c.City != null ? c.City.Name : null,
-            c.Address,
-            c.Phone,
-            c.Description,
-            c.IsActive,
-            c.Doctors.Count(d => d.IsVerified && d.User.IsActive),
-            c.PhotoUrl));
+    IQueryable<Clinic> query) =>
+    query.Select(c => new ClinicDto(
+        c.Id,
+        c.Name,
+        c.CityId,
+        c.City != null ? c.City.Name : null,
+        c.Address,
+        c.Phone,
+        c.Description,
+        c.IsActive,
+        c.Doctors.Count(d => d.IsVerified && d.User.IsActive),
+        c.PhotoUrl,
+        c.Services
+            .Where(s => s.IsActive)
+            .OrderBy(s => s.Name)
+            .Select(s => new ClinicServiceDto(
+                s.Id,
+                s.Name,
+                s.Description,
+                s.Price,
+                s.DurationMinutes
+            ))
+            .ToList()
+    ));
 }

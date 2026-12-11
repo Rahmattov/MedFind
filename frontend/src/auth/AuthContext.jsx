@@ -1,3 +1,4 @@
+
 import { createContext, useContext, useEffect, useState } from "react";
 import { ACCESS_TOKEN_KEY, USER_KEY, apiRequest } from "../api/client";
 
@@ -164,6 +165,39 @@ export function AuthProvider({ children }) {
     return currentPatient;
   }
 
+
+  async function registerByPhone({ fullName, phoneNumber, role }) {
+    if (USE_MOCK_AUTH) {
+      throw new Error("Disable mock authentication to use phone registration.");
+    }
+
+    if (typeof fullName !== "string" || typeof phoneNumber !== "string") {
+      throw new Error("Full name and phone number must be strings.");
+    }
+
+    const payload = await apiRequest("/auth/register/phone", {
+      method: "POST",
+      body: JSON.stringify({
+        fullName: fullName.trim(),
+        phoneNumber: phoneNumber.trim(),
+        role,
+      }),
+    });
+
+    const token = getToken(payload);
+    if (!token) throw new Error("Authentication token was not returned.");
+
+    const currentUser = getUser(payload);
+    if (!currentUser) throw new Error("Invalid user data returned by server.");
+
+    saveSession(payload, currentUser);
+    setPatient(currentUser);
+    setAuthError("");
+
+    return currentUser;
+  }
+
+
   async function register(details) {
     if (USE_MOCK_AUTH) {
       const email = details.email.trim().toLowerCase();
@@ -205,7 +239,6 @@ export function AuthProvider({ children }) {
     return authenticate("/auth/register/patient", {
       fullName: `${details.firstName.trim()} ${details.lastName.trim()}`.trim(),
       email: details.email.trim(),
-      phoneNumber: (details.phone ?? details.phoneNumber ?? "").trim(),
       password: details.password,
     });
   }
@@ -220,13 +253,34 @@ export function AuthProvider({ children }) {
     return authenticate("/auth/register/doctor", {
       fullName: `${details.firstName?.trim() ?? ""} ${details.lastName?.trim() ?? ""}`.trim(),
       email: details.email.trim(),
-      phoneNumber: (details.phoneNumber ?? details.phone ?? "").trim(),
       password: details.password,
       bio: details.bio ?? "",
       experienceYears: Number(details.experienceYears ?? 0),
       consultationPrice: details.consultationPrice,
       specialtyIds: details.specialtyIds,
     });
+  }
+
+  async function registerByEmail({ fullName, email, password, role }) {
+    if (!fullName?.trim() || !email?.trim() || !password) {
+      throw new Error("Please fill in all required fields.");
+    }
+
+    const [firstName, ...lastNameParts] = fullName.trim().split(/\s+/);
+    const lastName = lastNameParts.join(" ");
+
+    const details = {
+      firstName,
+      lastName,
+      email: email.trim(),
+      password,
+    };
+
+    if (role?.toLowerCase() === "doctor") {
+      return registerDoctor(details);
+    }
+
+    return register(details);
   }
 
   async function login(credentials) {
@@ -300,6 +354,8 @@ export function AuthProvider({ children }) {
         authError,
         register,
         registerDoctor,
+        registerByPhone,
+        registerByEmail,
         login,
         logout,
         refreshProfile,

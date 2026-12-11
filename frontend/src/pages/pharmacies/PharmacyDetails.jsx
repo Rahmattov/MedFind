@@ -1,6 +1,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
+import ProfilePhotoForm from "../../components/ProfilePhotoForm";
 
 const API = (
   import.meta.env.VITE_API_BASE_URL || "https://medfind-0woa.onrender.com/api"
@@ -8,6 +10,11 @@ const API = (
 
 export default function PharmacyDetails() {
   const { id } = useParams();
+  const { patient } = useAuth();
+
+  const canEditPhoto =
+    patient?.role === "pharmacymanager" &&
+    patient.managedPharmacyId === Number(id);
 
   const [pharmacy, setPharmacy] = useState(null);
   const [medicines, setMedicines] = useState([]);
@@ -217,6 +224,19 @@ export default function PharmacyDetails() {
             </div>
           </div>
         </div>
+
+        {canEditPhoto && pharmacy.id === Number(id) && (
+          <ProfilePhotoForm
+            key={pharmacy.id}
+            endpoint={`/pharmacies/${pharmacy.id}/photo`}
+            photoUrl={pharmacy.photoUrl}
+            onSaved={(photoUrl) =>
+              setPharmacy((current) =>
+                current?.id === pharmacy.id ? { ...current, photoUrl } : current
+              )
+            }
+          />
+        )}
 
         {/* Medicine catalogue */}
         <div className="mt-12">

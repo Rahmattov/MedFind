@@ -20,6 +20,8 @@ builder.Services.AddCors(options =>
             .WithOrigins(
                 "http://localhost:5173",
                 "http://127.0.0.1:5173",
+                "http://localhost:5175",
+                "http://127.0.0.1:5174",
                 "https://med-find-steel.vercel.app"
             )
             .AllowAnyHeader()
@@ -29,16 +31,7 @@ builder.Services.AddCors(options =>
 
 
 builder.Services.AddEndpointsApiExplorer();
-if (builder.Environment.IsDevelopment())
-{
-    builder.Services.AddCors(options =>
-    {
-        options.AddPolicy("LocalFrontend", policy =>
-            policy.WithOrigins("http://localhost:5173", "http://127.0.0.1:5173")
-                .AllowAnyHeader()
-                .AllowAnyMethod());
-    });
-}
+
 builder.Services.AddSwaggerGen(c =>
 {
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -56,11 +49,26 @@ builder.Services.AddSwaggerGen(c =>
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+    // SMS OTP Service
+    var smsOtpBaseUrl = builder.Configuration["SmsOtp:BaseUrl"];
+
+    if (string.IsNullOrWhiteSpace(smsOtpBaseUrl))
+    {
+        throw new InvalidOperationException(
+            "Missing 'SmsOtp:BaseUrl' configuration."
+        );
+    }
+
+    builder.Services.AddHttpClient<ISmsOtpService, SmsOtpService>(client =>
+    {
+        client.BaseAddress = new Uri(smsOtpBaseUrl);
+        client.Timeout = TimeSpan.FromSeconds(30);
+    });
 
 // Identity (Core = no cookie auth, so it won't fight with JWT)
 builder.Services.AddIdentityCore<User>(options =>
     {
-        options.User.RequireUniqueEmail = true;
+        options.User.RequireUniqueEmail = false;
         options.Password.RequiredLength = 8;
         options.Password.RequireDigit = true;
         options.Password.RequireUppercase = false;
@@ -115,7 +123,6 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
-    app.UseCors("LocalFrontend");
 }
 
 app.UseHttpsRedirection();

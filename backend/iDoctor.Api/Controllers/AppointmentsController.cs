@@ -188,25 +188,40 @@ public sealed class AppointmentsController(
         if (!await db.Patients.AnyAsync(p => p.UserId == patientId, cancellationToken))
             return NotFound(new { error = "Patient profile not found." });
 
-        var workingHours = await db.DoctorWorkingHours
+        var dayOfWeek = (short)request.Date.DayOfWeek;
+
+        var matchingHours = await db.DoctorWorkingHours
             .AsNoTracking()
-            .FirstOrDefaultAsync(hours =>
+            .Where(hours =>
                 hours.DoctorId == request.DoctorId &&
                 hours.ClinicId == request.ClinicId &&
                 hours.Doctor.IsVerified &&
                 hours.Doctor.User.IsActive &&
                 hours.Clinic.IsActive &&
-                hours.DayOfWeek == (short)request.Date.DayOfWeek &&
+                hours.DayOfWeek == dayOfWeek &&
                 hours.IsActive &&
                 hours.SlotDurationMinutes > 0 &&
-                request.StartTime >= hours.StartTime &&
-                (request.StartTime - hours.StartTime).Ticks %
-                    TimeSpan.FromMinutes(hours.SlotDurationMinutes).Ticks == 0 &&
-                request.StartTime.AddMinutes(hours.SlotDurationMinutes) <= hours.EndTime,
-                cancellationToken);
+                hours.StartTime <= request.StartTime &&
+                request.StartTime < hours.EndTime)
+            .ToListAsync(cancellationToken);
 
-        if (workingHours is null)
-            return BadRequest(new { error = "The selected doctor has no available appointment at this clinic and time." });
+        var workingHours = matchingHours.FirstOrDefault(hours =>
+            {
+                var slotDuration = TimeSpan.FromMinutes(hours.SlotDurationMinutes);
+                var elapsedTicks = request.StartTime.Ticks - hours.StartTime.Ticks;
+                var remainingTicks = hours.EndTime.Ticks - request.StartTime.Ticks;
+
+                return elapsedTicks % slotDuration.Ticks == 0 &&
+                    remainingTicks >= slotDuration.Ticks;
+            });
+
+            if (workingHours is null)
+            {
+                return BadRequest(new
+                {
+                    error = "The selected doctor has no available appointment at this clinic and time."
+                });
+            }
 
         await using var transaction = await db.Database.BeginTransactionAsync(
             IsolationLevel.Serializable,
@@ -285,8 +300,10 @@ public sealed class AppointmentsController(
             return BadRequest(new { error = "Invalid doctor, clinic or date." });
 
         var doctorExists = await db.Doctors.AnyAsync(d =>
-            d.UserId == doctorId && d.IsVerified && d.User.IsActive &&
-            d.WorkingHours.Any(w => w.ClinicId == clinicId && w.IsActive && w.Clinic.IsActive),
+            d.UserId == doctorId &&
+            d.IsVerified &&
+            d.User.IsActive &&
+            d.Clinics.Any(c => c.Id == clinicId && c.IsActive),
             cancellationToken);
         if (!doctorExists)
             return NotFound(new { error = "Doctor or clinic not found." });

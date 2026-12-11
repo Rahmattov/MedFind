@@ -5,6 +5,14 @@ namespace iDoctor.Api.Dtos;
 // ---- Cities ----
 public record CityDto(int Id, string Name);
 
+public record ClinicServiceDto(
+    int Id,
+    string Name,
+    string? Description,
+    decimal Price,
+    int DurationMinutes
+);
+
 public class CityRequest
 {
     [Required, MaxLength(100)] public string Name { get; set; } = null!;
@@ -23,9 +31,19 @@ public class SpecialtyRequest
 }
 
 // ---- Clinics ----
-public record ClinicDto(int Id, string Name, int? CityId, string? CityName, string? Address,
-                        string? Phone, string? Description, bool IsActive, int DoctorsCount,
-                        string? PhotoUrl);
+public record ClinicDto(
+    int Id,
+    string Name,
+    int? CityId,
+    string? CityName,
+    string? Address,
+    string? Phone,
+    string? Description,
+    bool IsActive,
+    int DoctorsCount,
+    string? PhotoUrl,
+    List<ClinicServiceDto> Services
+);
 
 public class ClinicRequest
 {
