@@ -2,13 +2,32 @@ using System.ComponentModel.DataAnnotations;
 
 namespace iDoctor.Api.Dtos;
 
+public class RegisterByPhoneRequest
+{
+    [Required]
+    [StringLength(100, MinimumLength = 2)]
+    public string FullName { get; set; } = null!;
+
+    [Required]
+    [RegularExpression(@"^\+992\d{9}$")]
+    public string PhoneNumber { get; set; } = null!;
+
+    [Required]
+    [RegularExpression("^(patient|doctor)$")]
+    public string Role { get; set; } = null!;
+
+}
+
 public class RegisterRequestBase
 {
-    [Required, MaxLength(200)] public string FullName { get; set; } = null!;
-    [Required, EmailAddress, MaxLength(256)] public string Email { get; set; } = null!;
-    [Required, RegularExpression(@"^\+992\d{9}$", ErrorMessage = "Phone must look like +992XXXXXXXXX.")]
-    public string PhoneNumber { get; set; } = null!;
-    [Required, MinLength(8), MaxLength(100)] public string Password { get; set; } = null!;
+    [Required, MaxLength(200)]
+    public string FullName { get; set; } = null!;
+
+    [Required, EmailAddress, MaxLength(256)]
+    public string Email { get; set; } = null!;
+
+    [Required, MinLength(8), MaxLength(100)]
+    public string Password { get; set; } = null!;
 }
 
 public class RegisterPatientRequest : RegisterRequestBase
@@ -38,6 +57,8 @@ public class UserInfo
     public string FullName { get; set; } = null!;
     public string Email { get; set; } = null!;
     public IList<string> Roles { get; set; } = new List<string>();
+    public int? ManagedClinicId { get; set; }
+    public int? ManagedPharmacyId { get; set; }
 }
 
 public class AuthResponse

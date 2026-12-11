@@ -152,4 +152,27 @@ public class DoctorsController : ControllerBase
         Specialties = d.Specialties.Select(s => new SpecialtyDto(s.Id, s.Name)).ToList(),
         Clinics = d.Clinics.Select(c => new ClinicSummaryDto(c.Id, c.Name, c.Address)).ToList()
     };
+
+    [Authorize(Roles = Roles.Doctor)]
+    [HttpPut("{id:guid}/photo")]
+    public async Task<IActionResult> UpdatePhoto(
+        Guid id, UpdateProfilePhotoRequest request)
+    {
+        if (User.GetUserId() != id)
+            return Forbid();
+
+        if (!request.TryGetPhotoUrl(500, out var photoUrl))
+            return BadRequest(new { error = "Укажите HTTP или HTTPS ссылку до 500 символов." });
+
+        var doctor = await _db.Doctors
+            .FirstOrDefaultAsync(d => d.UserId == id && d.User.IsActive);
+
+        if (doctor is null)
+            return NotFound();
+
+        doctor.PhotoUrl = photoUrl;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { photoUrl });
+    }
 }
